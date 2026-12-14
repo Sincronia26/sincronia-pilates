@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ====== 1) PONÉ ACÁ LOS EMAILS QUE PUEDEN USAR LA APP (en minúscula) ======
+    function equipo() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'sincroniapilates26@gmail.com',
+          'galazmauro90@gmail.com'
+        ];
+    }
+    // ==========================================================================
+
+    // Datos del estudio: solo el equipo los ve y los edita
+    match /alumnos/{id}   { allow read, write: if equipo(); }
+    match /pagos/{id}     { allow read, write: if equipo(); }
+    match /recuperos/{id} { allow read, write: if equipo(); }
+    match /archivos/{id}  { allow read, write: if equipo(); }
+    match /config/{id}    { allow read, write: if equipo(); }
+
+    // Links de ficha que se mandan por WhatsApp.
+    // El alumno solo puede leer SU link (el código largo e imposible de adivinar) y solo mientras no venza.
+    match /invites/{t} {
+      allow list, create, update, delete: if equipo();
+      allow get: if equipo() || (resource != null && resource.data.vence > request.time);
+    }
+
+    // Fichas que envían los alumnos: se pueden crear UNA sola vez por link y nadie de afuera puede leerlas ni cambiarlas.
+    match /respuestas/{t} {
+      allow read, delete: if equipo();
+      allow update: if false;
+      allow create: if linkVigente(t)
+        && request.resource.data.alumnoId == get(/databases/$(database)/documents/invites/$(t)).data.alumnoId
+        && request.resource.data.enviado == request.time
+        && request.resource.data.keys().hasOnly(['alumnoId','enviado','tel','email','dni','nac','emerg','emergTel','os','afil','grupo','embarazo','semanas','obs','patologias','lesiones','cirugias','medicacion','alergias','restricciones'])
+        && txt('tel') && txt('email') && txt('dni') && txt('nac') && txt('emerg') && txt('emergTel')
+        && txt('os') && txt('afil') && txt('grupo') && txt('embarazo') && txt('semanas') && txt('obs')
+        && txt('patologias') && txt('lesiones') && txt('cirugias') && txt('medicacion') && txt('alergias') && txt('restricciones');
+    }
+
+    function linkVigente(t) {
+      return exists(/databases/$(database)/documents/invites/$(t))
+        && get(/databases/$(database)/documents/invites/$(t)).data.vence > request.time;
+    }
+    function txt(k) {
+      return !(k in request.resource.data)
+        || (request.resource.data[k] is string && request.resource.data[k].size() <= 2000);
+    }
+  }
+}

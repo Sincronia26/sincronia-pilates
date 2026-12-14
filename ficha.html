@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ficha médica · Sincronía Pilates</title>
+<meta name="theme-color" content="#4d784c">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f1,#0e1510);--card:light-dark(#fff,#172119);--ink:light-dark(#1c2a1e,#e7eee3);--mute:light-dark(#6a7666,#9aa895);--pri:light-dark(#4d784c,#8fb58b);--on:light-dark(#fff,#0e1510);--soft:light-dark(#e8eddf,#1f2c21);--line:light-dark(#e2e7da,#253127);--clay:light-dark(#b8664a,#e39a7c);--claysoft:light-dark(#f6e6df,#3a2620);--hero:light-dark(#4d784c,#1b2a1d);--shadow:light-dark(0 1px 2px rgba(40,60,40,.06),0 1px 2px rgba(0,0,0,.4))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+.i{flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-color-scheme:dark){.logo{filter:brightness(1.7) saturate(.9)}}
+header{text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 8px}
+header .logo{height:52px}
+main{max-width:600px;margin:0 auto;padding:4px 16px calc(40px + env(safe-area-inset-bottom))}
+.hero{position:relative;overflow:hidden;background:var(--hero);color:#fff;border-radius:26px;padding:20px 18px;margin-bottom:14px}
+.hero::after{content:"";position:absolute;right:-30px;top:-8px;width:230px;height:70px;background:url(wave.png) no-repeat center/contain;opacity:.28;filter:brightness(2.2)}
+.hero small{font-size:13px;opacity:.85}
+.hero h1{font-size:30px;margin:2px 0 6px}
+.hero p{margin:0;font-size:14px;opacity:.92}
+.fs{background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.fs h3{font:600 13px Montserrat,sans-serif;color:var(--pri);display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.f{display:block;margin-bottom:12px}.f:last-child{margin-bottom:0}
+.f>span{display:block;font-size:13px;font-weight:500;color:var(--mute);margin:0 0 5px 2px}
+.f input,.f select,.f textarea{width:100%;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:0 14px;height:48px;outline:0}
+.f textarea{height:auto;min-height:72px;padding:12px 14px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--pri)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{font-size:13px;color:var(--mute);margin:-4px 2px 12px}
+.decl{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4}
+.decl input{width:24px;height:24px;flex:none;accent-color:var(--pri);margin:0}
+.btn{border:0;height:54px;border-radius:18px;width:100%;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--pri);color:var(--on);cursor:pointer}
+.btn:disabled{opacity:.6}
+.err{color:var(--clay);font-size:14px;margin:0 4px 10px}
+.msg{text-align:center;padding:48px 12px}
+.msg .ib{width:84px;height:84px;border-radius:50%;background:var(--soft);color:var(--pri);display:grid;place-items:center;margin:0 auto 18px}
+.msg.c .ib{background:var(--claysoft);color:var(--clay)}
+.msg h1{font-size:30px;margin-bottom:10px}
+.msg p{color:var(--mute);margin:0 auto;max-width:32ch}
+</style>
+</head>
+<body>
+<header><img class="logo" src="logo.png" alt="Sincronía Pilates"></header>
+<main id="m"><div class="msg"><p>Cargando tu ficha…</p></div></main>
+<script type="module">
+import {start,configurado} from './fb.js';
+{
+const $=s=>document.querySelector(s),m=$('#m');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={check:'<path d="M20 6 9 17l-5-5"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M9 12h6M12 9v6"/>',heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',note:'<path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/>',lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'};
+const ic=(n,s=20,w=1.8)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
+const fld=(lab,inner)=>`<label class="f"><span>${lab}</span>${inner}</label>`;
+const inp=(n,v,t='text',x='')=>`<input name="${n}" type="${t}" value="${esc(v)}" ${x}>`;
+const ta=(n,v,ph='')=>`<textarea name="${n}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+const GRUPOS=['','0+','0−','A+','A−','B+','B−','AB+','AB−'];
+const FM=[['patologias','¿Tenés alguna patología o condición de salud?','Ej: hipertensión, escoliosis, hernia de disco'],['lesiones','¿Tuviste alguna lesión?','Zona y antigüedad'],['cirugias','¿Te operaron alguna vez?','Tipo y fecha aproximada'],['medicacion','¿Tomás alguna medicación?',''],['alergias','¿Tenés alergias?',''],['restricciones','¿Algún médico o kinesiólogo te indicó evitar ejercicios?','']];
+const msg=(icn,titulo,texto,c)=>{m.innerHTML=`<div class="msg${c?' c':''}"><div class="ib">${ic(icn,40,2)}</div><h1></h1><p></p></div>`;m.querySelector('h1').textContent=titulo;m.querySelector('p').textContent=texto;scrollTo(0,0)};
+const t=new URLSearchParams(location.search).get('t')||'';
+const k='sp-enviada-'+t;
+let enviada=false;try{enviada=localStorage.getItem(k)==='1'}catch(e){}
+if(!configurado||!/^[A-Za-z0-9_-]{16,64}$/.test(t))msg('alert','Link no válido','Pedile al estudio que te mande el link de nuevo.',1);
+else if(enviada)msg('check','Ya enviaste tu ficha','Si necesitás cambiar algo, pedile al estudio un link nuevo.');
+else{
+  const fb=start(false);
+  fb.get('invites',t).then(inv=>{
+    const vence=inv&&inv.vence&&inv.vence.toDate?inv.vence.toDate():null;
+    if(!inv||!vence||vence<new Date()){msg('alert','Este link ya no funciona','Puede que ya la hayas enviado o que haya vencido. Pedile al estudio un link nuevo.',1);return}
+    const p=inv.prefill||{},nom=String(inv.nombre||'');
+    m.innerHTML=`<section class="hero"><small>Ficha médica</small><h1></h1><p>Completá tus datos de salud. Esta información la ve solo el estudio y nos ayuda a cuidarte en cada clase. Se puede enviar una sola vez.</p></section>
+    <form>
+    <div class="fs"><h3>${ic('user',16)}Tus datos</h3>${fld('Teléfono / WhatsApp',inp('tel',p.tel,'tel'))}${fld('Email',inp('email',p.email,'email'))}<div class="two">${fld('DNI',inp('dni',p.dni,'text','inputmode="numeric"'))}${fld('Nacimiento',inp('nac',p.nac,'date'))}</div></div>
+    <div class="fs"><h3>${ic('phone',16)}¿A quién llamamos en una emergencia?</h3><div class="two">${fld('Nombre',inp('emerg',p.emerg))}${fld('Teléfono',inp('emergTel',p.emergTel,'tel'))}</div></div>
+    <div class="fs"><h3>${ic('shield',16)}Cobertura médica</h3><div class="two">${fld('Obra social / prepaga',inp('os',p.os))}${fld('N° de afiliado',inp('afil',p.afil))}</div>${fld('Grupo sanguíneo',`<select name="grupo">${GRUPOS.map(g=>`<option value="${g}"${g===p.grupo?' selected':''}>${g||'No sé'}</option>`).join('')}</select>`)}</div>
+    <div class="fs"><h3>${ic('heart',16)}Tu salud</h3><p class="hint">Si no corresponde, dejalo en blanco.</p>${FM.map(x=>fld(x[1],ta(x[0],p[x[0]],x[2]))).join('')}
+    <div class="two">${fld('¿Estás embarazada?',`<select name="embarazo"><option value="no">No</option><option value="si"${p.embarazo==='si'?' selected':''}>Sí</option></select>`)}${fld('Semanas',inp('semanas',p.semanas,'number','inputmode="numeric" min="0" max="42"'))}</div></div>
+    <div class="fs"><h3>${ic('note',16)}¿Algo más que quieras contarnos?</h3>${ta('obs',p.obs)}</div>
+    <div class="fs"><label class="decl"><input type="checkbox" name="ok" required><span>Declaro que la información es verdadera y me comprometo a avisar si algo cambia.</span></label></div>
+    <p class="err" hidden></p>
+    <button class="btn" type="submit">${ic('check')}Enviar mi ficha</button></form>`;
+    m.querySelector('h1').textContent=nom?`Hola, ${nom}`:'Hola';
+    const fm=m.querySelector('form'),er=m.querySelector('.err');
+    fm.onsubmit=async e=>{e.preventDefault();const fd=new FormData(fm),d={alumnoId:inv.alumnoId,enviado:fb.ahora()};
+      ['tel','email','dni','nac','emerg','emergTel','os','afil','grupo','embarazo','semanas','obs',...FM.map(x=>x[0])].forEach(x=>d[x]=String(fd.get(x)||'').trim().slice(0,1900));
+      const b=fm.querySelector('button');b.disabled=true;b.textContent='Enviando…';er.hidden=true;
+      try{await fb.put('respuestas',t,d);try{localStorage.setItem(k,'1')}catch(x){}msg('check',nom?`¡Gracias, ${nom}!`:'¡Gracias!','Tu ficha llegó al estudio. Ya podés cerrar esta página.')}
+      catch(x){if(x&&x.code==='permission-denied')msg('alert','Este link ya no funciona','Puede que ya la hayas enviado o que haya vencido. Pedile al estudio un link nuevo.',1);
+        else{b.disabled=false;b.innerHTML=ic('check')+'Enviar mi ficha';er.hidden=false;er.textContent='No se pudo enviar. Revisá tu conexión y probá de nuevo.'}}};
+  }).catch(()=>msg('alert','Este link ya no funciona','Puede que ya la hayas enviado o que haya vencido. Pedile al estudio un link nuevo.',1));
+}
+}
+</script>
+</body>
+</html>
