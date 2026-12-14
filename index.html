@@ -480,7 +480,8 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===st.tab));
   sheets.forEach(s=>s.refresh&&s.refresh());
 }
-function go(t){if(!['agenda','alumnos','pagos','recuperos'].includes(t))t='agenda';st.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+const navStack=[];
+function go(t,atras){if(!['agenda','alumnos','pagos','recuperos'].includes(t))t='agenda';if(!atras&&t!==st.tab){navStack.push(st.tab);if(navStack.length>20)navStack.shift()}st.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 
 /* ---------- hojas ---------- */
 const sheets=[];
@@ -830,6 +831,19 @@ const A={
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const f=A[t.dataset.a];if(f){e.preventDefault();f(t.dataset)}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;$('#alist').innerHTML=alRows()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==st.tab)go(h)});
+/* botón "atrás" del celular: cierra ventanas y vuelve a la pantalla anterior en vez de salir de la app */
+const trampa=()=>{try{history.pushState({sp:1},'',location.href)}catch(e){}};
+let salir=false,salirT=0;
+trampa();addEventListener('pointerdown',function f(){trampa();removeEventListener('pointerdown',f)},{once:true});
+addEventListener('popstate',()=>{
+  const ma=document.querySelector('.ma');
+  if(ma){trampa();const pv=ma.querySelector('.pinov');if(pv&&!pv.hidden)pv.hidden=true;else ma.querySelector('[data-exit]').click();return}
+  const gi=document.querySelector('.gimg');if(gi){gi.remove();trampa();return}
+  if(sheets.length){sheets[sheets.length-1].close();trampa();return}
+  if(navStack.length){go(navStack.pop(),true);trampa();return}
+  if(st.tab!=='agenda'){go('agenda',true);trampa();return}
+  if(!salir){salir=true;toast('Tocá atrás de nuevo para salir','left');clearTimeout(salirT);salirT=setTimeout(()=>{salir=false;trampa()},2500);return}
+});
 
 /* ---------- inicio ---------- */
 {const h=location.hash.slice(1);if(['agenda','alumnos','pagos','recuperos'].includes(h))st.tab=h}
