@@ -2,7 +2,7 @@
 // No hace falta tocar este archivo: la configuración va en config.js
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocsFromServer, query, where, writeBatch, serverTimestamp, disableNetwork, enableNetwork } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 
 export const configurado = !!(firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith('PEGAR'));
@@ -42,6 +42,11 @@ export function start(persistir = true) {
         ops.slice(i, i + 400).forEach(o => o[0] === 'set' ? b.set(doc(db, o[1], o[2]), o[3]) : b.delete(doc(db, o[1], o[2])));
         await b.commit();
       }
+    },
+    // Al volver a la app (desde WhatsApp u otra app) reconecta enseguida y trae las fichas nuevas
+    async refrescar() {
+      try { await disableNetwork(db); } finally { await enableNetwork(db); }
+      return rows(await getDocsFromServer(collection(db, 'respuestas')));
     },
     ahora: serverTimestamp
   };
