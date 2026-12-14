@@ -34,10 +34,18 @@ service cloud.firestore {
       allow create: if linkVigente(t)
         && request.resource.data.alumnoId == get(/databases/$(database)/documents/invites/$(t)).data.alumnoId
         && request.resource.data.enviado == request.time
-        && request.resource.data.keys().hasOnly(['alumnoId','enviado','tel','email','dni','nac','emerg','emergTel','os','afil','grupo','embarazo','semanas','obs','patologias','lesiones','cirugias','medicacion','alergias','restricciones'])
-        && txt('tel') && txt('email') && txt('dni') && txt('nac') && txt('emerg') && txt('emergTel')
-        && txt('os') && txt('afil') && txt('grupo') && txt('embarazo') && txt('semanas') && txt('obs')
-        && txt('patologias') && txt('lesiones') && txt('cirugias') && txt('medicacion') && txt('alergias') && txt('restricciones');
+        && request.resource.data.keys().hasOnly(['alumnoId','enviado','objetivos','firma','acepto','tel','email','dni','nac','ocupacion','emerg','emergTel','os','afil','grupo','otroSalud','otrosLes','otroObj','obs','cardiacos','presion','respiratorios','diabetes','neurologicos','alergia','espalda','hombros','caderas','dolor','cirugia','medic','embarazo','actividad','cardiacosDet','presionDet','respiratoriosDet','diabetesDet','neurologicosDet','alergiaDet','espaldaDet','hombrosDet','caderasDet','dolorDet','cirugiaDet','medicDet','embarazoDet','actividadDet','firmaNombre'])
+        && (!('objetivos' in request.resource.data) || (request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 10))
+        && (!('firma' in request.resource.data) || (request.resource.data.firma is string && request.resource.data.firma.size() <= 300000))
+        && (!('acepto' in request.resource.data) || request.resource.data.acepto is bool)
+        && txt('tel') && txt('email') && txt('dni') && txt('nac') && txt('ocupacion') && txt('emerg')
+        && txt('emergTel') && txt('os') && txt('afil') && txt('grupo') && txt('otroSalud') && txt('otrosLes')
+        && txt('otroObj') && txt('obs') && txt('cardiacos') && txt('presion') && txt('respiratorios') && txt('diabetes')
+        && txt('neurologicos') && txt('alergia') && txt('espalda') && txt('hombros') && txt('caderas') && txt('dolor')
+        && txt('cirugia') && txt('medic') && txt('embarazo') && txt('actividad') && txt('cardiacosDet') && txt('presionDet')
+        && txt('respiratoriosDet') && txt('diabetesDet') && txt('neurologicosDet') && txt('alergiaDet') && txt('espaldaDet') && txt('hombrosDet')
+        && txt('caderasDet') && txt('dolorDet') && txt('cirugiaDet') && txt('medicDet') && txt('embarazoDet') && txt('actividadDet')
+        && txt('firmaNombre');
     }
 
     function linkVigente(t) {
