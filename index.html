@@ -882,10 +882,10 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612140244';let verAvisada=false;
+const VERSION='202612140249';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
-    const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Hay una versión nueva de la app</b><span>Tocá para cargarla</span></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
+    const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
     d.querySelector('.av2').onclick=()=>location.reload();c.appendChild(d)}}catch(e){}}
 chequearVersion();document.addEventListener('visibilitychange',chequearVersion);setInterval(chequearVersion,5*60*1000);
 
