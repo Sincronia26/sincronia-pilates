@@ -185,8 +185,8 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 .f{display:block;margin-bottom:12px}
 .f:last-child{margin-bottom:0}
 .f>span{display:block;font-size:13px;font-weight:500;color:var(--mute);margin:0 0 5px 2px}
-.f input,.f select,.f textarea{width:100%;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:0 14px;height:48px;outline:0;color:var(--ink)}
-.f textarea{height:auto;min-height:76px;padding:12px 14px;resize:vertical}
+.fs>textarea,.f input,.f select,.f textarea{width:100%;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:0 14px;height:48px;outline:0;color:var(--ink)}
+.fs>textarea,.f textarea{height:auto;min-height:76px;padding:12px 14px;resize:vertical}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--pri)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .hrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
@@ -296,6 +296,7 @@ receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1
 upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v15"/>',
 lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 mobile:'<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 8 12 8s3-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
 sparkle:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'
 };
 const ic=(n,s=20,w=1.8)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
@@ -343,6 +344,13 @@ st.day=startDay();
 const al=id=>S.alumnos.find(a=>a.id===id);
 const activos=()=>S.alumnos.filter(a=>a.activo!==false);
 const pagoMes=(id,p)=>S.pagos.some(x=>x.alumnoId===id&&x.periodo===p);
+const sinCargo=(a,p)=>!!a.sinCargo&&(!a.sinCargoHasta||String(a.sinCargoHasta).slice(0,7)>=p);
+const debe=(a,p)=>!pagoMes(a.id,p)&&!sinCargo(a,p);
+const scTxt=a=>['Sin cargo',a.sinCargoMotivo,a.sinCargoHasta?'hasta '+fCorta(a.sinCargoHasta):''].filter(Boolean).join(' · ');
+/* horarios siempre en formato 24 h */
+const HORAS=(()=>{const r=[];for(let h=6;h<=22;h++)for(const m of ['00','15','30','45'])r.push(pad(h)+':'+m);return r})();
+const horaSel=(name,val,extra='')=>`<select ${name?`name="${name}"`:''} ${extra}><option value="">--:--</option>${(val&&!HORAS.includes(val)?[val,...HORAS]:HORAS).map(h=>`<option value="${h}"${h===val?' selected':''}>${h}</option>`).join('')}</select>`;
+const setSel=(el,v)=>{if(v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v),1);el.value=v||''};
 const recEstado=r=>r.hecho?'hecho':(r.fecha?'agen':'pend');
 const ficha=a=>a.ficha||{};
 const medAlert=a=>{const f=ficha(a);return !!(f.patologias||f.lesiones||f.alergias||f.cirugias||f.restricciones||(f.embarazo==='si'))};
@@ -379,7 +387,7 @@ function vAgenda(){
   const pre=[0,6].includes(new Date().getDay())&&st.day===startDay()?'Fin de semana · próxima clase':(isHoy?'Hoy':(st.day<t0?'Día pasado':'Próximamente'));
   const act=activos(),m=mesAct();
   const cobrado=S.pagos.filter(p=>p.periodo===m).reduce((s,p)=>s+(+p.monto||0),0);
-  const deben=act.filter(a=>!pagoMes(a.id,m)).length;
+  const deben=act.filter(a=>debe(a,m)).length;
   const pend=S.recuperos.filter(r=>recEstado(r)==='pend').length;
   let h=banner();
   if(isEj())h+=`<p class="sample">${ic('sparkle',14)}Estás viendo datos de ejemplo. Podés borrarlos desde Ajustes.</p>`;
@@ -405,14 +413,15 @@ function alRows(){
   let l=S.alumnos.slice().sort(byName);
   if(st.filt==='inac')l=l.filter(a=>a.activo===false);else l=l.filter(a=>a.activo!==false);
   if(st.filt==='dia')l=l.filter(a=>pagoMes(a.id,m));
-  if(st.filt==='deben')l=l.filter(a=>!pagoMes(a.id,m));
+  if(st.filt==='deben')l=l.filter(a=>debe(a,m));
+  if(st.filt==='sin')l=l.filter(a=>sinCargo(a,m));
   if(st.filt==='med')l=l.filter(a=>medAlert(a)||aptoVencido(a));
   if(q)l=l.filter(a=>norm(a.nombre+' '+(a.dni||'')+' '+(a.tel||'')).includes(q));
   if(!l.length)return S.alumnos.length?`<div class="empty"><p>No hay alumnos con ese filtro.</p></div>`:`<div class="empty"><div class="ib">${ic('users',26)}</div><h3>Todavía no hay alumnos</h3><p>Cargá el primero con sus datos, horarios y ficha médica.</p><button class="btn p" data-a="newAl">${ic('userplus')}Nuevo alumno</button></div>`;
-  return `<div class="list">${l.map(a=>{const ok=pagoMes(a.id,m);return `<button class="it" data-a="alOpen" data-id="${esc(a.id)}">${av(a)}<div class="tx"><b>${esc(a.nombre)}</b><span>${esc(horTxt(a))}</span></div><div class="rt">${a.activo===false?'<span class="tag">Inactivo</span>':(ok?`<span class="tag">${ic('check',12,2.4)}Al día</span>`:`<span class="tag c">Debe ${MESES[+m.slice(5)-1].slice(0,3)}</span>`)}${medAlert(a)||aptoVencido(a)?`<span class="med">${ic('heart',16)}</span>`:''}</div></button>`}).join('')}</div>`;
+  return `<div class="list">${l.map(a=>{const ok=pagoMes(a.id,m);return `<button class="it" data-a="alOpen" data-id="${esc(a.id)}">${av(a)}<div class="tx"><b>${esc(a.nombre)}</b><span>${esc(horTxt(a))}</span></div><div class="rt">${a.activo===false?'<span class="tag">Inactivo</span>':(ok?`<span class="tag">${ic('check',12,2.4)}Al día</span>`:sinCargo(a,m)?`<span class="tag">${ic('gift',12)}Sin cargo</span>`:`<span class="tag c">Debe ${MESES[+m.slice(5)-1].slice(0,3)}</span>`)}${medAlert(a)||aptoVencido(a)?`<span class="med">${ic('heart',16)}</span>`:''}</div></button>`}).join('')}</div>`;
 }
 function vAlumnos(){
-  const F=[['todos','Todos','users'],['dia','Al día','check'],['deben','Deben','receipt'],['med','Con alertas médicas','heart'],['inac','Inactivos','user']];
+  const F=[['todos','Todos','users'],['dia','Al día','check'],['deben','Deben','receipt'],['med','Con alertas médicas','heart'],['sin','Sin cargo','gift'],['inac','Inactivos','user']];
   return banner()+`<div class="sec"><h2>Alumnos</h2><span>${activos().length} activos</span></div>
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="Buscar por nombre, DNI o teléfono" value="${esc(st.q)}" autocomplete="off"></label>
   <div class="chips">${F.map(f=>`<button class="chip${st.filt===f[0]?' on':''}" data-a="filt" data-f="${f[0]}">${ic(f[2],16)}${f[1]}</button>`).join('')}</div>
@@ -425,7 +434,7 @@ function vPagos(){
   const tot=ps.reduce((s,p)=>s+(+p.monto||0),0);
   const ef=ps.filter(p=>p.metodo!=='transferencia'),tr=ps.filter(p=>p.metodo==='transferencia');
   const se=ef.reduce((s,p)=>s+(+p.monto||0),0),stt=tr.reduce((s,p)=>s+(+p.monto||0),0);
-  const pend=activos().filter(a=>!pagoMes(a.id,st.mes)).sort(byName);
+  const pend=activos().filter(a=>debe(a,st.mes)).sort(byName);
   const pct=v=>tot?Math.round(v/tot*100):0;
   let h=banner()+`<div class="mth"><button class="icb" data-a="mes" data-n="-1" aria-label="Mes anterior">${ic('left')}</button><h2>${mesLbl(st.mes)}</h2><button class="icb" data-a="mes" data-n="1" aria-label="Mes siguiente">${ic('right')}</button></div>
   <section class="sum"><small>Total cobrado · ${ps.length} ${ps.length===1?'pago':'pagos'}</small><div class="big">${money(tot)}</div><div class="split">
@@ -500,7 +509,7 @@ const ta=(name,val,ph='')=>`<textarea name="${name}" placeholder="${esc(ph)}">${
 /* alumno: alta / edición */
 function formAlumno(id){
   const a=id?al(id):null,x=a||{alta:hoy(),plan:PLANES[1],horarios:[],activo:true};
-  const hrow=(h={})=>`<div class="hrow"><select aria-label="Día">${[1,2,3,4,5].map(d=>`<option value="${d}"${+h.d===d?' selected':''}>${DIAS[d]}</option>`).join('')}</select><input type="time" aria-label="Hora" value="${esc(h.h||'')}" step="900"><button type="button" class="rm" data-rm aria-label="Quitar horario">${ic('trash',18)}</button></div>`;
+  const hrow=(h={})=>`<div class="hrow"><select aria-label="Día">${[1,2,3,4,5].map(d=>`<option value="${d}"${+h.d===d?' selected':''}>${DIAS[d]}</option>`).join('')}</select>${horaSel('',h.h||'','aria-label="Hora"')}<button type="button" class="rm" data-rm aria-label="Quitar horario">${ic('trash',18)}</button></div>`;
   sheet({title:a?'Editar alumno':'Nuevo alumno',body:`<form>
   <div class="fs"><h3>${ic('user',16)}Datos personales</h3>
   ${fld('Nombre y apellido *',inp('nombre',x.nombre,'text','required autocomplete="off"'))}
@@ -509,6 +518,9 @@ function formAlumno(id){
   ${fld('Email',inp('email',x.email,'email'))}</div>
   <div class="fs"><h3>${ic('wallet',16)}Plan y cuota</h3>
   <div class="two">${fld('Plan',`<select name="plan">${PLANES.map(p=>`<option${p===x.plan?' selected':''}>${p}</option>`).join('')}</select>`)}${fld('Cuota mensual',inp('cuota',x.cuota,'number','inputmode="numeric" min="0" step="500" placeholder="$"'))}</div>
+  <label class="hint" style="font-size:15px;color:var(--ink);margin:0 2px 12px;gap:10px"><input type="checkbox" name="sinCargo" ${x.sinCargo?'checked':''} style="width:22px;height:22px;accent-color:var(--pri);margin:0">${ic('gift',18)}Sin cargo (no paga cuota)</label>
+  <div id="sc" ${x.sinCargo?'':'hidden'}><div class="two">${fld('Motivo',inp('sinCargoMotivo',x.sinCargoMotivo,'text','placeholder="Becada, canje…" list="motivos"'))}${fld('Sin cargo hasta',inp('sinCargoHasta',x.sinCargoHasta,'date'))}</div><p class="hint" style="margin:-4px 2px 12px">Dejá la fecha vacía si es sin cargo por tiempo indefinido.</p></div>
+  <datalist id="motivos"><option value="Becada"><option value="Familiar"><option value="Canje"><option value="Instructora"></datalist>
   ${fld('Fecha de alta',inp('alta',x.alta,'date'))}</div>
   <div class="fs"><h3>${ic('clock',16)}Días y horarios fijos</h3><div id="hrs">${(x.horarios||[]).map(hrow).join('')}</div>
   <button type="button" class="sbtn" id="addh">${ic('plus',16)}Agregar horario</button></div>
@@ -517,13 +529,15 @@ function formAlumno(id){
   <div class="btns"><button class="btn p w" type="submit">${ic('check')}Guardar</button></div></form>`,
   mount(o){
     const hrs=o.bd.querySelector('#hrs');
-    o.bd.querySelector('#addh').onclick=()=>{hrs.insertAdjacentHTML('beforeend',hrow({d:1,h:''}));hrs.lastElementChild.querySelector('input').focus()};
+    o.bd.querySelector('#addh').onclick=()=>{hrs.insertAdjacentHTML('beforeend',hrow({d:1,h:''}));hrs.lastElementChild.querySelectorAll('select')[1].focus()};
     hrs.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)b.parentElement.remove()});
+    const scb=o.bd.querySelector('[name=sinCargo]');scb.onchange=()=>{o.bd.querySelector('#sc').hidden=!scb.checked};
     o.bd.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
       const nom=String(f.get('nombre')||'').trim();if(!nom)return;
       const d={...(a?clean(a):{creado:Date.now()}),nombre:nom,dni:f.get('dni').trim(),nac:f.get('nac'),tel:f.get('tel').trim(),email:f.get('email').trim(),plan:f.get('plan'),cuota:+f.get('cuota')||0,alta:f.get('alta'),notas:f.get('notas').trim(),
-        horarios:[...hrs.querySelectorAll('.hrow')].map(r=>({d:+r.querySelector('select').value,h:r.querySelector('input').value})).filter(h=>h.h),
+        horarios:[...hrs.querySelectorAll('.hrow')].map(r=>({d:+r.querySelector('select').value,h:r.querySelectorAll('select')[1].value})).filter(h=>h.h),
         activo:a?f.get('activo')==='on':true};
+      d.sinCargo=f.get('sinCargo')==='on';d.sinCargoMotivo=d.sinCargo?String(f.get('sinCargoMotivo')||'').trim():'';d.sinCargoHasta=d.sinCargo?String(f.get('sinCargoHasta')||''):'';
       delete d.ejemplo;if(a&&a.ejemplo)d.ejemplo=true;
       const nid=id||uid();
       try{await put('alumnos',nid,d);o.close();toast(a?'Cambios guardados':'Alumno agregado');if(!a)verAlumno(nid,'ficha')}catch(e){}
@@ -575,20 +589,20 @@ function formRec(pre={}){
   const x=r||{alumnoId:pre.alumnoId||'',falta:pre.falta||hoy(),faltaHora:pre.faltaHora||'',fecha:'',hora:'',nota:''};
   sheet({title:r?'Recupero':'Anotar falta',body:`<form>
   <div class="fs">${fld('Alumno *',`<select name="alumnoId" required>${alOpts(x.alumnoId)}</select>`)}</div>
-  <div class="fs"><h3>${ic('calx',16)}Clase que pierde</h3><div class="two">${fld('Fecha',inp('falta',x.falta,'date'))}${fld('Hora',inp('faltaHora',x.faltaHora,'time','step="900"'))}</div></div>
-  <div class="fs"><h3>${ic('calok',16)}Día que viene a recuperar</h3><div class="two">${fld('Fecha',inp('fecha',x.fecha,'date'))}${fld('Hora',inp('hora',x.hora,'time','step="900"'))}</div>
+  <div class="fs"><h3>${ic('calx',16)}Clase que pierde</h3><div class="two">${fld('Fecha',inp('falta',x.falta,'date'))}${fld('Hora',horaSel('faltaHora',x.faltaHora))}</div></div>
+  <div class="fs"><h3>${ic('calok',16)}Día que viene a recuperar</h3><div class="two">${fld('Fecha',inp('fecha',x.fecha,'date'))}${fld('Hora',horaSel('hora',x.hora))}</div>
   <div id="sug"></div><p class="hint">Podés dejarlo sin fecha y agendarlo después.</p></div>
   <div class="fs">${fld('Nota',inp('nota',x.nota,'text','placeholder="Motivo, aviso por WhatsApp…"'))}</div>
   <div class="btns"><button class="btn p w" type="submit">${ic('check')}Guardar</button>${r?`<button type="button" class="btn d w" data-del>${ic('trash',18)}Eliminar recupero</button>`:''}</div></form>`,
   mount(o){const fm=o.bd.querySelector('form'),sg=o.bd.querySelector('#sug'),c=+S.config.cupo||4;
-    const fillFalta=()=>{const a=al(fm.alumnoId.value);if(!a||!fm.falta.value)return;const wd=parse(fm.falta.value).getDay(),h=(a.horarios||[]).find(h=>+h.d===wd);if(h&&!r)fm.faltaHora.value=h.h};
+    const fillFalta=()=>{const a=al(fm.alumnoId.value);if(!a||!fm.falta.value)return;const wd=parse(fm.falta.value).getDay(),h=(a.horarios||[]).find(h=>+h.d===wd);if(h&&!r)setSel(fm.faltaHora,h.h)};
     const sug=()=>{const d=fm.fecha.value;if(!d){sg.innerHTML='';return}
       const ts=turnos(d,r&&r.id);let h='';
       if(ts.length)h+=`<div class="sug">${ts.map(t=>`<button type="button" data-h="${esc(t.h)}">${esc(t.h)}<small>${t.n}/${c}</small></button>`).join('')}</div>`;
       else h+=`<p class="hint${[0,6].includes(parse(d).getDay())?' c':''}">${ic('cal',14)}${[0,6].includes(parse(d).getDay())?'Ese día es fin de semana: el estudio abre de lunes a viernes.':'No hay turnos fijos ese día ('+DIAS[parse(d).getDay()].toLowerCase()+').'}</p>`;
       if(fm.hora.value){const n=ocup(d,fm.hora.value,r&&r.id);h+=`<p class="hint${n>=c?' c':''}">${ic(n>=c?'alert':'users',14)}${n>=c?`Ese turno ya está completo (${n}/${c}).`:`Ese turno tiene ${n} de ${c} lugares ocupados.`}</p>`}
       sg.innerHTML=h};
-    sg.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){fm.hora.value=b.dataset.h;sug()}});
+    sg.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){setSel(fm.hora,b.dataset.h);sug()}});
     fm.alumnoId.onchange=fillFalta;fm.falta.onchange=fillFalta;fm.fecha.onchange=sug;fm.hora.onchange=sug;fm.hora.oninput=sug;
     fillFalta();sug();
     fm.onsubmit=async e=>{e.preventDefault();const f=new FormData(fm),a=al(f.get('alumnoId'));if(!a){toast('Elegí un alumno','alert');return}
@@ -608,10 +622,10 @@ function verAlumno(id,tab='datos'){
     const m=mesAct(),ok=pagoMes(a.id,m),f=ficha(a),w=waNum(a.tel);
     let h=`<div class="prof">${av(a)}<div><h3></h3><p>${esc(a.plan||'')}${a.cuota?' · '+money(a.cuota):''}</p></div></div>
     <div class="qa">${w?`<a class="sbtn" href="https://wa.me/${w}" target="_blank" rel="noopener">${ic('chat',16)}WhatsApp</a>`:''}
-    ${ok?`<span class="tag" style="height:36px;padding:0 12px">${ic('check',14,2.4)}Pagó ${MESES[+m.slice(5)-1]}</span>`:`<button class="sbtn" data-a="cobrar" data-id="${esc(a.id)}" style="background:var(--claysoft);color:var(--clay)">${ic('wallet',16)}Cobrar ${MESES[+m.slice(5)-1]}</button>`}</div>
+    ${ok?`<span class="tag" style="height:36px;padding:0 12px">${ic('check',14,2.4)}Pagó ${MESES[+m.slice(5)-1]}</span>`:sinCargo(a,m)?`<span class="tag" style="height:36px;padding:0 12px">${ic('gift',14)}Sin cargo</span>`:`<button class="sbtn" data-a="cobrar" data-id="${esc(a.id)}" style="background:var(--claysoft);color:var(--clay)">${ic('wallet',16)}Cobrar ${MESES[+m.slice(5)-1]}</button>`}</div>
     <div class="seg">${[['datos','Datos','user'],['ficha','Ficha','heart'],['pagos','Pagos','wallet'],['rec','Recuperos','rotate']].map(x=>`<button class="${t===x[0]?'on':''}" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`;
     if(t==='datos'){
-      h+=`<div class="fs">${kv('phone','Teléfono',a.tel)}${kv('mail','Email',a.email)}${kv('id','DNI',a.dni)}${kv('cal','Nacimiento',a.nac?fCorta(a.nac)+' · '+edad(a.nac):'')}${kv('calok','Alumno desde',a.alta?fLarga(a.alta):'')}${kv('clock','Horarios',horTxt(a))}${kv('note','Notas',a.notas)}</div>
+      h+=`<div class="fs">${kv('phone','Teléfono',a.tel)}${kv('mail','Email',a.email)}${kv('id','DNI',a.dni)}${kv('cal','Nacimiento',a.nac?fCorta(a.nac)+' · '+edad(a.nac):'')}${a.sinCargo?kv('gift','Cuota',scTxt(a)):''}${kv('calok','Alumno desde',a.alta?fLarga(a.alta):'')}${kv('clock','Horarios',horTxt(a))}${kv('note','Notas',a.notas)}</div>
       <div class="btns"><button class="btn w" data-x="edit">${ic('pen',18)}Editar datos y horarios</button><button class="btn d w" data-x="del">${ic('trash',18)}Eliminar alumno</button></div>`;
     }else if(t==='ficha'){
       const any=Object.values(f).some(v=>v&&v!=='no');
