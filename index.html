@@ -377,7 +377,8 @@ function cuenta(a,p,skip){
   return {...f,resto:-f.saldo,filas};
 }
 const debe=(a,p)=>cuenta(a,p).resto>0;
-const estadoTag=(a,m,big)=>{const c=cuenta(a,m),st_=big?' style="height:36px;padding:0 12px"':'';
+const estadoTag=(a,m,big,corto)=>{const c=cuenta(a,m),st_=big?' style="height:36px;padding:0 12px"':'';
+  if(corto)return c.resto>0?'<span class="tag c">Debe</span>':sinCargo(a,m)&&!c.pg?`<span class="tag">${ic('gift',12)}Sin cargo</span>`:`<span class="tag">${ic('check',12,2.4)}Al día</span>`;
   if(c.resto<=0)return sinCargo(a,m)&&!c.pg?`<span class="tag"${st_}>${ic('gift',12)}Sin cargo</span>`:`<span class="tag"${st_}>${ic('check',12,2.4)}Al día${c.resto<0?' · a favor '+money(-c.resto):''}</span>`;
   return `<span class="tag c"${st_}>${c.pg>0?'Falta':'Debe'} ${money(c.resto)}</span>`};
 const scTxt=a=>['Sin cargo',a.sinCargoMotivo,a.sinCargoHasta?'hasta '+fCorta(a.sinCargoHasta):''].filter(Boolean).join(' · ');
@@ -454,7 +455,7 @@ function alRows(){
   if(st.filt==='med')l=l.filter(a=>medAlert(a)||aptoVencido(a));
   if(q)l=l.filter(a=>norm(a.nombre+' '+(a.dni||'')+' '+(a.tel||'')).includes(q));
   if(!l.length)return S.alumnos.length?`<div class="empty"><p>No hay alumnos con ese filtro.</p></div>`:`<div class="empty"><div class="ib">${ic('users',26)}</div><h3>Todavía no hay alumnos</h3><p>Cargá el primero con sus datos, horarios y ficha médica.</p><button class="btn p" data-a="newAl">${ic('userplus')}Nuevo alumno</button></div>`;
-  return `<div class="list">${l.map(a=>{const ok=pagoMes(a.id,m);return `<button class="it" data-a="alOpen" data-id="${esc(a.id)}">${av(a)}<div class="tx"><b>${esc(a.nombre)}</b><span>${esc(horTxt(a))}</span></div><div class="rt">${a.activo===false?'<span class="tag">Inactivo</span>':estadoTag(a,m)}${medAlert(a)||aptoVencido(a)?`<span class="med">${ic('heart',16)}</span>`:''}</div></button>`}).join('')}</div>`;
+  return `<div class="list">${l.map(a=>{const ok=pagoMes(a.id,m);return `<button class="it" data-a="alOpen" data-id="${esc(a.id)}">${av(a)}<div class="tx"><b>${esc(a.nombre)}</b><span>${esc(horTxt(a))}</span></div><div class="rt">${a.activo===false?'<span class="tag">Inactivo</span>':estadoTag(a,m,0,1)}${medAlert(a)||aptoVencido(a)?`<span class="med">${ic('heart',16)}</span>`:''}</div></button>`}).join('')}</div>`;
 }
 function vAlumnos(){
   const F=[['todos','Todos','users'],['dia','Al día','check'],['deben','Deben','receipt'],['med','Con alertas médicas','heart'],['sin','Sin cargo','gift'],['inac','Inactivos','user']];
@@ -929,7 +930,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612140312';let verAvisada=false;
+const VERSION='202612140320';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
