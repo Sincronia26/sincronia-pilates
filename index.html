@@ -71,6 +71,17 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 .day.td:not(.on){box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
 .day i{width:5px;height:5px;border-radius:50%;background:currentColor;margin-top:3px;opacity:.7}
 .day i.no{opacity:0}
+.wkx{display:grid;grid-template-columns:40px repeat(5,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.wkh{text-align:center;padding:6px 0;border-radius:12px;line-height:1.15}.wkh b{display:block;font-size:12px;font-weight:600;color:var(--mute)}.wkh span{font:18px Marcellus,serif}
+.wkh.td{background:var(--pri);color:#fff}.wkh.td b{color:#fff}
+.wkt{font:600 12px Montserrat,sans-serif;color:var(--pri);padding-top:8px;text-align:right;padding-right:2px}
+.wkc{border:0;background:var(--card);border-radius:12px;padding:6px 4px;min-height:64px;text-align:left;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;cursor:pointer}
+.wkc.v{background:transparent;box-shadow:none;border:1.5px dashed var(--line);cursor:default}
+.wkc em{font-style:normal;font-size:11px;font-weight:700;color:var(--pri);background:var(--soft);border-radius:8px;padding:1px 5px;align-self:flex-start;margin-bottom:2px}
+.wkc em.full{background:var(--claysoft);color:var(--clay)}
+.wkc span{font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkc span.fx{text-decoration:line-through;color:var(--mute)}.wkc span.r{color:var(--pri);font-weight:600}
+.wkl{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:-6px 2px 16px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .tile{border:0;text-align:left;background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:center}
 .tile .ib{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--pri);flex:none}
@@ -118,9 +129,9 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 <div class="gate" id="gate"><img class="logo" src="logo.png" alt="Sincronía Pilates"><p id="gmsg">Cargando…</p><div id="gact"></div></div>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 .tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:500;color:var(--mute);min-height:52px}
-.tabs button .pill{width:52px;height:30px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
+.tabs button .pill{width:46px;height:30px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
 .tabs button.on{color:var(--pri);font-weight:600}
 .tabs button.on .pill{background:var(--soft)}
 .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:58px;height:58px;border-radius:20px;border:0;background:var(--pri);color:var(--on);display:grid;place-items:center;box-shadow:0 8px 24px rgba(50,80,50,.3)}
@@ -131,6 +142,7 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 </style>
 <nav class="tabs" id="tabs">
   <button data-a="tab" data-t="agenda"><span class="pill" data-ic="lotus"></span>Agenda</button>
+  <button data-a="tab" data-t="semana"><span class="pill" data-ic="semana"></span>Semana</button>
   <button data-a="tab" data-t="alumnos"><span class="pill" data-ic="users"></span>Alumnos</button>
   <button data-a="tab" data-t="pagos"><span class="pill" data-ic="wallet"></span>Pagos</button>
   <button data-a="tab" data-t="recuperos"><span class="pill" data-ic="rotate"></span>Recuperos</button>
@@ -439,6 +451,7 @@ const FF=(()=>{
 })();
 
 const P={
+semana:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 18h.01M12 18h.01M16.5 18h.01"/>',
 lotus:'<path d="M12 20c-1.8-2.6-3-5.6-3-8.6 0-3 1.3-5.5 3-7.2 1.7 1.7 3 4.2 3 7.2 0 3-1.2 6-3 8.6Z"/><path d="M12 20c-3.8 0-7.6-1.9-9-6.2 3.3-.3 6.6 1.6 9 6.2Z"/><path d="M12 20c3.8 0 7.6-1.9 9-6.2-3.3-.3-6.6 1.6-9 6.2Z"/>',
 users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
@@ -614,6 +627,24 @@ function vAgenda(){
   return h;
 }
 
+function vSemana(){
+  const base=parse(startDay());base.setDate(base.getDate()-(base.getDay()-1)+st.week*7);
+  const days=[...Array(5)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return ymd(d)}),t0=hoy(),c=+S.config.cupo||4;
+  const T={};days.forEach(d=>T[d]=turnos(d));const horas=[...new Set(days.flatMap(d=>T[d].map(x=>x.h)))].sort(sortH);
+  const tot=days.reduce((a,d)=>a+T[d].length,0),libres=days.reduce((a,d)=>a+T[d].reduce((b,x)=>b+Math.max(0,c-x.n),0),0);
+  const d0=parse(days[0]),d4=parse(days[4]);
+  const rango=d0.getMonth()===d4.getMonth()?`${d0.getDate()} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`:`${d0.getDate()} ${MESES[d0.getMonth()].slice(0,3)} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`;
+  let h=banner()+`<div class="mth"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left')}</button><h2>${rango}</h2><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right')}</button></div>`;
+  h+=`<p class="sample" style="margin:-6px 2px 12px">${tot} turnos · ${libres} lugares libres en la semana</p>`;
+  if(!horas.length)return h+`<div class="empty"><div class="ib">${ic('semana',26)}</div><h3>Sin turnos esta semana</h3><p>Asigná días y horarios a tus alumnos para verlos acá.</p></div>`;
+  h+=`<div class="wkx"><div></div>${days.map(d=>{const x=parse(d);return `<div class="wkh${d===t0?' td':''}"><b>${DC[x.getDay()]}</b><span>${x.getDate()}</span></div>`}).join('')}`;
+  horas.forEach(hr=>{h+=`<div class="wkt">${esc(hr)}</div>`;days.forEach(d=>{const t=T[d].find(x=>x.h===hr);
+    if(!t){h+=`<div class="wkc v"></div>`;return}
+    const nm=a=>esc(String(a.nombre||'').trim().split(/\s+/)[0]);
+    h+=`<button class="wkc" data-a="semDia" data-d="${d}" aria-label="${esc(DIAS[parse(d).getDay()])} ${esc(hr)}"><em class="${t.n>=c?'full':''}">${t.n}/${c}</em>${t.regs.sort((x,y)=>byName(x.a,y.a)).map(x=>`<span class="${x.falta?'fx':''}">${nm(x.a)}</span>`).join('')}${t.recs.map(x=>`<span class="r">↻ ${nm(x.a)}</span>`).join('')}</button>`})});
+  h+=`</div><div class="wkl"><span><b style="color:var(--pri)">↻ Nombre</b> viene a recuperar</span><span><s>Nombre</s> avisó que falta</span><span>Tocá un turno para ver ese día</span></div>`;
+  return h;
+}
 function alRows(){
   const m=mesAct(),q=norm(st.q);
   let l=S.alumnos.slice().sort(byName);
@@ -679,7 +710,7 @@ let bannerMsg='';
 const banner=()=>bannerMsg?`<div class="banner">${ic('alert',18)}<span>${esc(bannerMsg)}</span></div>`:'';
 
 function render(){
-  const v=$('#view'),V={agenda:vAgenda,alumnos:vAlumnos,pagos:vPagos,recuperos:vRecuperos};
+  const v=$('#view'),V={agenda:vAgenda,semana:vSemana,alumnos:vAlumnos,pagos:vPagos,recuperos:vRecuperos};
   const fq=document.activeElement&&document.activeElement.id==='q';
   if(fq&&st.tab==='alumnos'){$('#alist').innerHTML=alRows()}
   else v.innerHTML=V[st.tab]();
@@ -688,7 +719,7 @@ function render(){
   sheets.forEach(s=>s.refresh&&s.refresh());
 }
 const navStack=[];
-function go(t,atras){if(!['agenda','alumnos','pagos','recuperos'].includes(t))t='agenda';if(!atras&&t!==st.tab){navStack.push(st.tab);if(navStack.length>20)navStack.shift()}st.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+function go(t,atras){if(!['agenda','semana','alumnos','pagos','recuperos'].includes(t))t='agenda';if(!atras&&t!==st.tab){navStack.push(st.tab);if(navStack.length>20)navStack.shift()}st.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 
 /* ---------- hojas ---------- */
 const sheets=[];
@@ -1062,6 +1093,7 @@ const A={
   recOpen:d=>formRec({id:d.id}),
   recDone:async d=>{const r=S.recuperos.find(x=>x.id===d.id);if(!r)return;try{await put('recuperos',r.id,{...clean(r),hecho:!r.hecho});toast(r.hecho?'Vuelve a agendado':'Recupero realizado','checkc')}catch(e){}},
   slotP:d=>slotP(d.id,d.h),
+  semDia:d=>{st.day=d.d;go('agenda')},
   settings:()=>settings(),
   fichasNuevas:()=>fichasNuevas(),
   fab:()=>({alumnos:()=>formAlumno(),pagos:()=>formPago({periodo:st.mes}),recuperos:()=>formRec()}[st.tab]||quick)()
@@ -1084,7 +1116,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612150108';let verAvisada=false;
+const VERSION='202612150111';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
@@ -1092,7 +1124,7 @@ async function chequearVersion(){if(verAvisada||document.visibilityState!=='visi
 chequearVersion();document.addEventListener('visibilitychange',chequearVersion);setInterval(chequearVersion,5*60*1000);
 
 /* ---------- inicio ---------- */
-{const h=location.hash.slice(1);if(['agenda','alumnos','pagos','recuperos'].includes(h))st.tab=h}
+{const h=location.hash.slice(1);if(['agenda','semana','alumnos','pagos','recuperos'].includes(h))st.tab=h}
 render();
 const gate=$('#gate'),gmsg=$('#gmsg'),gact=$('#gact');
 const gateShow=(msg,btn)=>{gate.hidden=false;gmsg.textContent=msg;gact.innerHTML=btn||''};
