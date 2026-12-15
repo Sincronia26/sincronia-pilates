@@ -129,9 +129,9 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 <div class="gate" id="gate"><img class="logo" src="logo.png" alt="Sincronía Pilates"><p id="gmsg">Cargando…</p><div id="gact"></div></div>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 .tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:500;color:var(--mute);min-height:52px}
-.tabs button .pill{width:46px;height:30px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
+.tabs button .pill{width:52px;height:30px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
 .tabs button.on{color:var(--pri);font-weight:600}
 .tabs button.on .pill{background:var(--soft)}
 .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:58px;height:58px;border-radius:20px;border:0;background:var(--pri);color:var(--on);display:grid;place-items:center;box-shadow:0 8px 24px rgba(50,80,50,.3)}
@@ -142,7 +142,6 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 </style>
 <nav class="tabs" id="tabs">
   <button data-a="tab" data-t="agenda"><span class="pill" data-ic="lotus"></span>Agenda</button>
-  <button data-a="tab" data-t="semana"><span class="pill" data-ic="semana"></span>Semana</button>
   <button data-a="tab" data-t="alumnos"><span class="pill" data-ic="users"></span>Alumnos</button>
   <button data-a="tab" data-t="pagos"><span class="pill" data-ic="wallet"></span>Pagos</button>
   <button data-a="tab" data-t="recuperos"><span class="pill" data-ic="rotate"></span>Recuperos</button>
@@ -620,7 +619,7 @@ function vAgenda(){
   <div class="week"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left',20)}</button><div class="days">${days.map(d=>{const dd=parse(d),has=turnos(d).length>0;return `<button class="day${d===st.day?' on':''}${d===t0?' td':''}" data-a="day" data-d="${d}"><span>${DC[dd.getDay()]}</span><b>${dd.getDate()}</b><i class="${has?'':'no'}"></i></button>`}).join('')}</div><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right',20)}</button></div></section>`;
   h+=`<div class="tiles">
   <button class="tile" data-a="tab" data-t="alumnos"><span class="ib">${ic('users')}</span><div><b>${act.length}</b><span>alumnos activos</span></div></button>
-  <button class="tile" data-a="tab" data-t="pagos"><span class="ib">${ic('wallet')}</span><div><b>${money(cobrado)}</b><span>cobrado en ${MESES[+m.slice(5)-1]}</span></div></button>
+  <button class="tile" data-a="tab" data-t="semana"><span class="ib">${ic('semana')}</span><div><b style="font-size:20px">Semana</b><span>ver todos los turnos</span></div></button>
   <button class="tile${deben?' warn':''}" data-a="deben"><span class="ib">${ic('receipt')}</span><div><b>${deben}</b><span>deben la cuota</span></div></button>
   <button class="tile${pend?' warn':''}" data-a="tab" data-t="recuperos"><span class="ib">${ic('rotate')}</span><div><b>${pend}</b><span>recuperos sin fecha</span></div></button></div>`;
   h+=`<div class="sec"><h2>Turnos</h2><span>Cupo ${+S.config.cupo||4} por turno</span></div>`;
@@ -640,7 +639,7 @@ function vSemana(){
   const tot=days.reduce((a,d)=>a+T[d].length,0),libres=days.reduce((a,d)=>a+T[d].reduce((b,x)=>b+Math.max(0,c-x.n),0),0);
   const d0=parse(days[0]),d4=parse(days[4]);
   const rango=d0.getMonth()===d4.getMonth()?`${d0.getDate()} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`:`${d0.getDate()} ${MESES[d0.getMonth()].slice(0,3)} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`;
-  let h=banner()+`<div class="mth"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left')}</button><h2>${rango}</h2><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right')}</button></div>`;
+  let h=banner()+`<button class="sbtn" data-a="tab" data-t="agenda" style="margin-bottom:8px">${ic('left',16)}Agenda</button><div class="mth"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left')}</button><h2>${rango}</h2><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right')}</button></div>`;
   h+=`<p class="sample" style="margin:-6px 2px 12px">${tot} turnos · ${libres} lugares libres en la semana</p>`;
   if(!horas.length)return h+`<div class="empty"><div class="ib">${ic('semana',26)}</div><h3>Sin turnos esta semana</h3><p>Asigná días y horarios a tus alumnos para verlos acá.</p></div>`;
   h+=`<div class="wkx"><div></div>${days.map(d=>{const x=parse(d);return `<div class="wkh${d===t0?' td':''}"><b>${DC[x.getDay()]}</b><span>${x.getDate()}</span></div>`}).join('')}`;
@@ -1122,7 +1121,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612150127';let verAvisada=false;
+const VERSION='202612150218';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
