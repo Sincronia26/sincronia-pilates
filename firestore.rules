@@ -34,27 +34,17 @@ service cloud.firestore {
       allow create: if linkVigente(t)
         && request.resource.data.alumnoId == get(/databases/$(database)/documents/invites/$(t)).data.alumnoId
         && request.resource.data.enviado == request.time
-        && request.resource.data.keys().hasOnly(['alumnoId','enviado','objetivos','firma','acepto','tel','email','dni','nac','ocupacion','emerg','emergTel','os','afil','grupo','otroSalud','otrosLes','otroObj','obs','cardiacos','presion','respiratorios','diabetes','neurologicos','alergia','espalda','hombros','caderas','dolor','cirugia','medic','embarazo','actividad','cardiacosDet','presionDet','respiratoriosDet','diabetesDet','neurologicosDet','alergiaDet','espaldaDet','hombrosDet','caderasDet','dolorDet','cirugiaDet','medicDet','embarazoDet','actividadDet','firmaNombre'])
+        && request.resource.data.keys().hasOnly(['alumnoId','enviado','datos','objetivos','firma','firmaNombre','acepto'])
+        && request.resource.data.datos is map && request.resource.data.datos.size() <= 60
         && (!('objetivos' in request.resource.data) || (request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 10))
         && (!('firma' in request.resource.data) || (request.resource.data.firma is string && request.resource.data.firma.size() <= 300000))
-        && (!('acepto' in request.resource.data) || request.resource.data.acepto is bool)
-        && txt('tel') && txt('email') && txt('dni') && txt('nac') && txt('ocupacion') && txt('emerg')
-        && txt('emergTel') && txt('os') && txt('afil') && txt('grupo') && txt('otroSalud') && txt('otrosLes')
-        && txt('otroObj') && txt('obs') && txt('cardiacos') && txt('presion') && txt('respiratorios') && txt('diabetes')
-        && txt('neurologicos') && txt('alergia') && txt('espalda') && txt('hombros') && txt('caderas') && txt('dolor')
-        && txt('cirugia') && txt('medic') && txt('embarazo') && txt('actividad') && txt('cardiacosDet') && txt('presionDet')
-        && txt('respiratoriosDet') && txt('diabetesDet') && txt('neurologicosDet') && txt('alergiaDet') && txt('espaldaDet') && txt('hombrosDet')
-        && txt('caderasDet') && txt('dolorDet') && txt('cirugiaDet') && txt('medicDet') && txt('embarazoDet') && txt('actividadDet')
-        && txt('firmaNombre');
+        && (!('firmaNombre' in request.resource.data) || (request.resource.data.firmaNombre is string && request.resource.data.firmaNombre.size() <= 200))
+        && (!('acepto' in request.resource.data) || request.resource.data.acepto is bool);
     }
 
     function linkVigente(t) {
       return exists(/databases/$(database)/documents/invites/$(t))
         && get(/databases/$(database)/documents/invites/$(t)).data.vence > request.time;
-    }
-    function txt(k) {
-      return !(k in request.resource.data)
-        || (request.resource.data[k] is string && request.resource.data[k].size() <= 2000);
     }
   }
 }

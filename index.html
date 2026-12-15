@@ -914,8 +914,9 @@ const procesando=new Set();
 async function procesarRespuestas(lista){
   for(const r of lista){if(procesando.has(r.id))continue;const a=al(r.alumnoId);if(!a)continue;procesando.add(r.id);
     const txt=(v,n=2000)=>typeof v==='string'?v.trim().slice(0,n):'';
-    const nf={...FF.aFicha(r,'link'),origen:'alumno',completada:hoy(),nueva:true,recibida:Date.now()};
-    const d={...clean(a),ficha:nf};['tel','email','dni','nac'].forEach(k=>{const v=txt(r[k],120);if(v)d[k]=v});
+    const rr={...(r.datos&&typeof r.datos==='object'?r.datos:{}),...r};delete rr.datos;
+    const nf={...FF.aFicha(rr,'link'),origen:'alumno',completada:hoy(),nueva:true,recibida:Date.now()};
+    const d={...clean(a),ficha:nf};['tel','email','dni','nac'].forEach(k=>{const v=txt(rr[k],120);if(v)d[k]=v});
     try{await fb.batch([['set','alumnos',a.id,d],['del','respuestas',r.id],['del','invites',r.id]]);aviso(a)}
     catch(e){procesando.delete(r.id)}}
 }
@@ -1053,7 +1054,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612150050';let verAvisada=false;
+const VERSION='202612150057';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;

@@ -211,7 +211,8 @@ else{
     m.innerHTML=`<section class="hero"><small>Ficha de datos y salud</small><h1></h1><p>Completá tu ficha. La ve solo el estudio y nos ayuda a cuidarte en cada clase. Son 6 pasos cortos y se envía una sola vez.</p></section><div data-ff></div>`;
     m.querySelector('h1').textContent=nom?`Hola, ${nom}`:'Hola';
     FF.mount(m.querySelector('[data-ff]'),{datos:inv.prefill||{},nombre:String(inv.nombreCompleto||''),borrador:'sp-borrador-'+t,onSubmit:async r=>{
-      try{await fb.put('respuestas',t,{alumnoId:inv.alumnoId,enviado:fb.ahora(),...r})}
+      const {objetivos,firma,firmaNombre,acepto,...datos}=r;
+      try{await fb.put('respuestas',t,{alumnoId:inv.alumnoId,enviado:fb.ahora(),datos,objetivos,firma,firmaNombre,acepto})}
       catch(x){if(x&&x.code==='permission-denied'){let sigue=null;try{sigue=await fb.get('invites',t)}catch(y){}
           if(!sigue){noVale();try{localStorage.removeItem('sp-borrador-'+t)}catch(y){};return}
           throw{msg:'No se pudo enviar por un problema de configuración del estudio. Tus respuestas quedaron guardadas en este celular: avisale al estudio y volvé a intentar más tarde.'}}
