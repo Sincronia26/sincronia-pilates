@@ -295,9 +295,9 @@ const FF=(()=>{
 .ff .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ff .ffyn{padding:10px 0;border-top:1px solid var(--line)}.ff .ffyn:first-of-type{border-top:0}
 .ff .ffq{display:flex;align-items:center;gap:10px}.ff .ffq b{flex:1;font-weight:500;font-size:15px}
-.ff .ffsw{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px;flex:none}
-.ff .ffsw button{border:0;background:none;min-width:48px;height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
-.ff .ffsw button.on{background:var(--card);color:var(--pri);box-shadow:var(--shadow)}.ff .ffsw button[data-v=si].on{background:var(--clay);color:#fff}
+.ff .ffsw{display:flex;gap:6px;flex:none}
+.ff .ffsw button{border:1.5px solid var(--line);background:var(--card);min-width:54px;height:40px;border-radius:12px;font-size:15px;font-weight:600;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ff .ffsw button.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(50,80,50,.25)}.ff .ffsw button[data-v=si].on{background:var(--clay);border-color:var(--clay)}.ff .ffsw button.on::before{content:'✓';font-size:13px}
 .ff .ffdet{margin-top:8px;height:42px;font-size:15px}
 .ff .ffyn.err .ffsw{outline:2px solid var(--clay);outline-offset:2px}
 .ff .chk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
@@ -337,10 +337,12 @@ const FF=(()=>{
     ['Firma',`<div class="fs"><h3>${I('pen')}Declaración y firma</h3><div class="decl">“${DECL}”</div><label class="cb"><input type="checkbox" data-acepto${v.acepto?' checked':''}><span>Leí y acepto la declaración</span></label><label class="f"><span>Aclaración (nombre y apellido)</span><input data-k="firmaNombre" value="${e(v.firmaNombre)}"></label><div class="pad"><canvas></canvas><small>Firmá acá con el dedo</small></div><div class="padrow"><button type="button" data-borrar>Borrar firma</button></div><p class="sub" style="margin:0">La fecha y la hora se registran solas al enviar.</p></div>`]
   ];
   /* formulario por pasos para el alumno (link de WhatsApp o modo alumno) */
-  function mount(root,{datos={},nombre='',onSubmit}){
-    css();const v={...datos,objetivos:[...(datos.objetivos||[])]};if(!v.firmaNombre)v.firmaNombre=nombre;
-    let i=0,trazos=false;const N=6;
-    const draw=()=>{const ps=pasos(v);root.innerHTML=`<div class="ff"><div class="prog">${ps.map((p,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><div class="stp">Paso ${i+1} de ${N} · ${ps[i][0]}</div>${ps[i][1]}<p class="err-msg" hidden></p><div class="nav"><button type="button" class="bt g" data-atras${i===0?' disabled':''}>Atrás</button><button type="button" class="bt" data-sig>${i===N-1?'Enviar mi ficha':'Siguiente'}</button></div></div>`;if(i===N-1)pad();try{root.scrollIntoView({block:'start'})}catch(x){}window.scrollTo(0,0)};
+  function mount(root,{datos={},nombre='',onSubmit,borrador}){
+    css();let guardado=null;if(borrador){try{guardado=JSON.parse(localStorage.getItem(borrador)||'null')}catch(x){}}
+    const v=guardado&&guardado.v?guardado.v:{...datos,objetivos:[...(datos.objetivos||[])]};if(!v.objetivos)v.objetivos=[];if(!v.firmaNombre)v.firmaNombre=nombre;
+    const guardar=()=>{if(!borrador)return;try{localStorage.setItem(borrador,JSON.stringify({v,i}))}catch(x){}};
+    let i=guardado&&guardado.i>0&&guardado.i<6?guardado.i:0,trazos=false;const N=6;
+    const draw=()=>{const ps=pasos(v);root.innerHTML=`<div class="ff"><div class="prog">${ps.map((p,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><div class="stp">Paso ${i+1} de ${N} · ${ps[i][0]}</div>${ps[i][1]}<p class="err-msg" hidden></p><div class="nav"><button type="button" class="bt g" data-atras${i===0?' disabled':''}>Atrás</button><button type="button" class="bt" data-sig>${i===N-1?'Enviar mi ficha':'Siguiente'}</button></div></div>`;if(i===N-1)pad();guardar();try{root.scrollIntoView({block:'start'})}catch(x){}window.scrollTo(0,0)};
     let cv,ctx,last=null;
     const pad=()=>{cv=root.querySelector('canvas');const r=cv.getBoundingClientRect(),dp=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);ctx=cv.getContext('2d');ctx.scale(dp,dp);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1c2a1e';trazos=false;
       if(v.firmaImg){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,r.width,r.height);trazos=true};im.src=v.firmaImg}
@@ -354,16 +356,17 @@ const FF=(()=>{
       const sin=[...root.querySelectorAll('[data-yn]')].filter(x=>!v[x.dataset.yn]);if(sin.length){sin.forEach(x=>x.classList.add('err'));sin[0].scrollIntoView({block:'center',behavior:'smooth'});return 'Respondé Sí o No en cada pregunta.'}
       if(i===N-1){if(!v.acepto)return 'Tildá que aceptás la declaración.';if(!String(v.firmaNombre||'').trim())return 'Escribí tu nombre y apellido en la aclaración.';if(!v.firmaImg||!trazos)return 'Falta tu firma: firmá con el dedo en el recuadro.'}
       return ''};
+    root.addEventListener('focusout',guardar);
     root.addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k){v[k]=ev.target.value;if(k==='nac'){const p=root.querySelector('[data-edad]');if(p)p.textContent=edad(v.nac)?'Edad: '+edad(v.nac):''}}});
     root.addEventListener('change',ev=>{const k=ev.target.dataset.k;if(k)v[k]=ev.target.value;if(ev.target.matches('[data-acepto]'))v.acepto=ev.target.checked});
     root.addEventListener('click',async ev=>{const t=ev.target;
-      const b=t.closest('.ffsw button');if(b){const box=b.closest('[data-yn]'),k=box.dataset.yn;v[k]=b.dataset.v;box.classList.remove('err');box.querySelectorAll('.ffsw button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});const d=box.querySelector('.ffdet');d.hidden=v[k]!=='si';if(v[k]==='si')d.focus();return}
+      const b=t.closest('.ffsw button');if(b){const box=b.closest('[data-yn]'),k=box.dataset.yn;v[k]=b.dataset.v;guardar();box.classList.remove('err');box.querySelectorAll('.ffsw button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});const d=box.querySelector('.ffdet');d.hidden=v[k]!=='si';if(v[k]==='si')d.focus();return}
       const o=t.closest('[data-obj]');if(o){const n=o.dataset.obj,l=v.objetivos,ix=l.indexOf(n);ix<0?l.push(n):l.splice(ix,1);const on=ix<0;o.classList.toggle('on',on);o.setAttribute('aria-pressed',on);o.querySelector('i').innerHTML=on?I('check',12):'';return}
       if(t.closest('[data-borrar]')){const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);v.firmaImg='';trazos=false;return}
       if(t.closest('[data-atras]')){if(i>0){i--;draw()}return}
       if(t.closest('[data-sig]')){const m=valida();err(m);if(m)return;if(i<N-1){i++;draw();return}
         const bt=t.closest('[data-sig]');bt.disabled=true;bt.textContent='Enviando…';
-        try{await onSubmit(salida(v))}catch(x){bt.disabled=false;bt.textContent='Enviar mi ficha';err(x&&x.msg||'No se pudo enviar. Revisá la conexión y probá de nuevo.')}}});
+        try{await onSubmit(salida(v));if(borrador)try{localStorage.removeItem(borrador)}catch(y){}}catch(x){bt.disabled=false;bt.textContent='Enviar mi ficha';err(x&&x.msg||'No se pudo enviar. Revisá la conexión y probá de nuevo.')}}});
     draw();
   }
   const salida=v=>{const o={};KEYS.forEach(k=>{if(v[k]!=null)o[k]=String(v[k]).trim().slice(0,1900)});o.objetivos=(v.objetivos||[]).filter(x=>OBJ.includes(x));o.firma=v.firmaImg||'';o.firmaNombre=String(v.firmaNombre||'').trim().slice(0,120);o.acepto=!!v.acepto;return o};
@@ -1050,7 +1053,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612141810';let verAvisada=false;
+const VERSION='202612150050';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
