@@ -104,14 +104,43 @@ const FF=(()=>{
 .ffv .tags{display:flex;flex-wrap:wrap;gap:6px}.ffv .tags span{background:var(--soft);color:var(--pri);font-size:13px;font-weight:600;padding:5px 10px;border-radius:20px}
 .ffv .firmabox{border:1px solid var(--line);border-radius:14px;padding:8px;background:#fff;text-align:center}.ffv .firmabox img{max-width:100%;height:90px;object-fit:contain}
 .ffv .meta{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.45}
+.rf .rfw{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.2fr);gap:4px;height:190px;background:var(--bg);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.rf .rfc{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:0;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.rf .rfc::-webkit-scrollbar{display:none}.rf .rfc:focus-visible{background:var(--soft)}
+.rf .rfi,.rf .rfs{height:38px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--mute);user-select:none;cursor:pointer}
+.rf .rfi{scroll-snap-align:center}.rf .rfi.on{color:var(--ink);font-weight:700;font-size:19px}
+.rf .rfw::after{content:"";position:absolute;left:6px;right:6px;top:74px;height:38px;border-top:1.5px solid var(--pri);border-bottom:1.5px solid var(--pri);pointer-events:none}
+.rf .rfh{font-size:13px;color:var(--mute);margin:6px 2px 12px}.rf .rfh.ok{color:var(--pri);font-weight:600}
 #ffprint{display:none;background:#fff}
 @media print{body{background:#fff!important}body>*:not(#ffprint){display:none!important}#ffprint{display:block;color:#000;font:12px/1.4 Arial,sans-serif;padding:10px}#ffprint h1{font-size:18px;text-align:center;margin:0 0 10px}#ffprint h2{font-size:13px;margin:12px 0 4px;border-bottom:1px solid #999}#ffprint td{padding:2px 6px;vertical-align:top}#ffprint img{height:70px}}`;
   let cssDone=false;const css=()=>{if(cssDone)return;cssDone=true;const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s)};
   const edad=s=>{if(!s)return '';const p=String(s).split('-').map(Number),b=new Date(p[0],p[1]-1,p[2]),t=new Date();let n=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))n--;return n>=0&&n<120?n+' años':''};
   const fld=(l,k,v,t='text',x='')=>`<label class="f"><span>${l}</span><input data-k="${k}" type="${t}" value="${e(v[k])}" ${x}></label>`;
   const yn=(k,l,det,v)=>`<div class="ffyn" data-yn="${k}"><div class="ffq"><b>${l}</b><div class="ffsw" role="radiogroup" aria-label="${e(l)}"><button type="button" data-v="si" class="${v[k]==='si'?'on':''}" aria-pressed="${v[k]==='si'}">Sí</button><button type="button" data-v="no" class="${v[k]==='no'?'on':''}" aria-pressed="${v[k]==='no'}">No</button></div></div><input class="ffdet" data-k="${k}Det" value="${e(v[k+'Det'])}" placeholder="${e(det||'¿Cuál?')}"${v[k]==='si'?'':' hidden'}></div>`;
+  /* fecha con ruedas para deslizar (como la alarma del celular) */
+  const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],IT=38;
+  const ruedaHTML=(name,val)=>{const y0=new Date().getFullYear(),col=(c,l,arr)=>`<div class="rfc" data-c="${c}" tabindex="0" role="listbox" aria-label="${l}"><div class="rfs"></div><div class="rfs"></div>${arr.map(x=>`<div class="rfi" data-v="${x[0]}">${x[1]}</div>`).join('')}<div class="rfs"></div><div class="rfs"></div></div>`;
+    const ys=[];for(let y=y0-100;y<=y0;y++)ys.push([y,y]);
+    return `<div class="rf" data-rf><input type="hidden" data-k="${name}" name="${name}" value="${e(val||'')}"><div class="rfw">${col('d','Día',Array.from({length:31},(_,i)=>[i+1,i+1]))}${col('m','Mes',MESES.map((m,i)=>[i+1,m]))}${col('y','Año',ys)}</div><p class="rfh"></p></div>`};
+  function ruedas(root){css();root.querySelectorAll('[data-rf]:not([data-ok])').forEach(rf=>{rf.dataset.ok=1;
+    const hid=rf.querySelector('input'),cols={},hint=rf.querySelector('.rfh');['d','m','y'].forEach(c=>cols[c]=rf.querySelector(`[data-c="${c}"]`));
+    const items=c=>[...cols[c].querySelectorAll('.rfi')];
+    const p=String(hid.value||'').split('-').map(Number),ini={y:p[0]||1990,m:p[1]||1,d:p[2]||1};
+    let quieto=true,tm=0;
+    const ir=(c,val,suave)=>{const ix=items(c).findIndex(x=>+x.dataset.v===+val);if(ix>=0)cols[c].scrollTo({top:ix*IT,behavior:suave?'smooth':'auto'})};
+    const leer=c=>{const l=items(c),ix=Math.max(0,Math.min(l.length-1,Math.round(cols[c].scrollTop/IT)));l.forEach((x,i)=>x.classList.toggle('on',i===ix));return +l[ix].dataset.v};
+    const pintar=()=>{if(hid.value){const q=hid.value.split('-').map(Number),b=new Date(q[0],q[1]-1,q[2]),t=new Date();let n=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))n--;hint.textContent=`✓ ${String(q[2]).padStart(2,'0')}/${String(q[1]).padStart(2,'0')}/${q[0]}`+(n>=0&&n<120?` · ${n} años`:'');hint.className='rfh ok'}else{hint.textContent='Deslizá cada rueda para elegir día, mes y año';hint.className='rfh'}};
+    const fin=()=>{const y=leer('y'),m=leer('m');let d=leer('d');const max=new Date(y,m,0).getDate();if(d>max){d=max;ir('d',d,true)}
+      if(quieto)return;const v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(v!==hid.value){hid.value=v;hid.dispatchEvent(new Event('input',{bubbles:true}))}pintar()};
+    Object.entries(cols).forEach(([c,el])=>{
+      el.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(fin,110)},{passive:true});
+      ['pointerdown','touchstart','wheel','keydown'].forEach(ev=>el.addEventListener(ev,()=>{quieto=false},{passive:true}));
+      el.addEventListener('click',ev=>{const it=ev.target.closest('.rfi');if(it){quieto=false;ir(c,it.dataset.v,true)}});
+      el.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowDown'?IT:-IT,behavior:'smooth'})}})});
+    requestAnimationFrame(()=>{ir('y',ini.y);ir('m',ini.m);ir('d',ini.d);['y','m','d'].forEach(leer);pintar()});
+  })}
   const pasos=v=>[
-    ['Datos personales',`<div class="fs"><h3>${I('user')}Datos personales</h3><div class="two">${fld('DNI','dni',v,'text','inputmode="numeric"')}${fld('Fecha de nacimiento','nac',v,'date')}</div><p class="sub" data-edad style="margin:-6px 2px 10px">${edad(v.nac)?'Edad: '+edad(v.nac):''}</p><div class="two">${fld('Teléfono','tel',v,'tel')}${fld('Email','email',v,'email')}</div>${fld('Ocupación','ocupacion',v)}<p class="sub" style="margin:4px 2px 6px;font-weight:600;color:var(--ink)">Contacto de emergencia</p><div class="two">${fld('Nombre','emerg',v)}${fld('Teléfono','emergTel',v,'tel')}</div></div>
+    ['Datos personales',`<div class="fs"><h3>${I('user')}Datos personales</h3><div class="two">${fld('DNI','dni',v,'text','inputmode="numeric"')}${fld('Teléfono','tel',v,'tel')}</div>${fld('Email','email',v,'email')}<div class="f"><span>Fecha de nacimiento</span>${ruedaHTML('nac',v.nac)}</div>${fld('Ocupación','ocupacion',v)}<p class="sub" style="margin:4px 2px 6px;font-weight:600;color:var(--ink)">Contacto de emergencia</p><div class="two">${fld('Nombre','emerg',v)}${fld('Teléfono','emergTel',v,'tel')}</div></div>
      <div class="fs"><h3>${I('shield')}Cobertura médica</h3><div class="two">${fld('Obra social / prepaga','os',v)}${fld('N° de afiliado','afil',v)}</div><label class="f"><span>Grupo sanguíneo</span><select data-k="grupo">${GRUPOS.map(g=>`<option value="${g}"${g===(v.grupo||'')?' selected':''}>${g||'No sé'}</option>`).join('')}</select></label></div>`],
     ['Salud general',`<div class="fs"><h3>${I('heart')}Salud general</h3><p class="sub">¿Tenés alguna de estas condiciones?</p>${YN.map(q=>yn(q[0],q[1],'¿Cuál?',v)).join('')}<div style="height:8px"></div>${fld('Otro','otroSalud',v,'text','placeholder="Otra condición de salud"')}</div>`],
     ['Lesiones o dolores',`<div class="fs"><h3>${I('pulse')}Lesiones o dolores</h3><p class="sub">¿Tenés o tuviste lesiones o dolores en…?</p>${LES.map(q=>yn(q[0],q[1],'¿Cuál?',v)).join('')}<div style="height:8px"></div>${fld('Otros','otrosLes',v,'text','placeholder="Otra zona"')}${yn(DOLOR[0],DOLOR[1],DOLOR[2],v)}</div>`],
@@ -125,7 +154,7 @@ const FF=(()=>{
     const v=guardado&&guardado.v?guardado.v:{...datos,objetivos:[...(datos.objetivos||[])]};if(!v.objetivos)v.objetivos=[];if(!v.firmaNombre)v.firmaNombre=nombre;
     const guardar=()=>{if(!borrador)return;try{localStorage.setItem(borrador,JSON.stringify({v,i}))}catch(x){}};
     let i=guardado&&guardado.i>0&&guardado.i<6?guardado.i:0,trazos=false;const N=6;
-    const draw=()=>{const ps=pasos(v);root.innerHTML=`<div class="ff"><div class="prog">${ps.map((p,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><div class="stp">Paso ${i+1} de ${N} · ${ps[i][0]}</div>${ps[i][1]}<p class="err-msg" hidden></p><div class="nav"><button type="button" class="bt g" data-atras${i===0?' disabled':''}>Atrás</button><button type="button" class="bt" data-sig>${i===N-1?'Enviar mi ficha':'Siguiente'}</button></div></div>`;if(i===N-1)pad();guardar();try{root.scrollIntoView({block:'start'})}catch(x){}window.scrollTo(0,0)};
+    const draw=()=>{const ps=pasos(v);root.innerHTML=`<div class="ff"><div class="prog">${ps.map((p,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><div class="stp">Paso ${i+1} de ${N} · ${ps[i][0]}</div>${ps[i][1]}<p class="err-msg" hidden></p><div class="nav"><button type="button" class="bt g" data-atras${i===0?' disabled':''}>Atrás</button><button type="button" class="bt" data-sig>${i===N-1?'Enviar mi ficha':'Siguiente'}</button></div></div>`;ruedas(root);if(i===N-1)pad();guardar();try{root.scrollIntoView({block:'start'})}catch(x){}window.scrollTo(0,0)};
     let cv,ctx,last=null;
     const pad=()=>{cv=root.querySelector('canvas');const r=cv.getBoundingClientRect(),dp=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);ctx=cv.getContext('2d');ctx.scale(dp,dp);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1c2a1e';trazos=false;
       if(v.firmaImg){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,r.width,r.height);trazos=true};im.src=v.firmaImg}
@@ -173,7 +202,7 @@ const FF=(()=>{
     <div class="fs"><h3>${I('target')}Objetivo con Pilates</h3>${(f.objetivos||[]).length||f.otroObj?`<div class="tags">${(f.objetivos||[]).map(x=>`<span>${e(x)}</span>`).join('')}${f.otroObj?`<span>${e(f.otroObj)}</span>`:''}</div>`:'<span class="no" style="font-size:14px">Sin marcar</span>'}${f.obs?`<p style="margin:10px 0 0;font-size:14px;white-space:pre-wrap"><b>Observaciones:</b> ${e(f.obs)}</p>`:''}</div>
     <div class="fs"><h3>${I('pen')}Declaración y firma</h3>${fi.img?`<div class="firmabox"><img src="${e(fi.img)}" alt="Firma"></div>`:'<p class="sub">Sin firma</p>'}<div class="meta">${fi.acepto?'Aceptó la declaración. ':''}${fi.nombre?`Firmado por <b>${e(fi.nombre)}</b>`:''}${fi.dni?` (DNI ${e(fi.dni)})`:''}${fi.fecha?'<br>'+fh(fi.fecha):''}${fi.origen==='link'?' · desde el link enviado por WhatsApp':fi.origen==='celular'?' · en el celular del estudio':''}${f.editada?`<br>Editada por el estudio el ${fh(f.editada)}`:''}</div></div></div>`}
   /* edición por el estudio (sin firma) */
-  function editor(root,f,a){css();const v={...precarga(a,f)};const ps=pasos(v).slice(0,5);root.innerHTML=`<div class="ff">${ps.map(p=>p[1]).join('')}</div>`;
+  function editor(root,f,a){css();const v={...precarga(a,f)};const ps=pasos(v).slice(0,5);root.innerHTML=`<div class="ff">${ps.map(p=>p[1]).join('')}</div>`;ruedas(root);
     root.addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k)v[k]=ev.target.value});root.addEventListener('change',ev=>{const k=ev.target.dataset.k;if(k)v[k]=ev.target.value});
     root.addEventListener('click',ev=>{const t=ev.target;const b=t.closest('.ffsw button');if(b){const box=b.closest('[data-yn]'),k=box.dataset.yn;v[k]=b.dataset.v;box.querySelectorAll('.ffsw button').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.ffdet').hidden=v[k]!=='si';return}
       const o=t.closest('[data-obj]');if(o){const n=o.dataset.obj,l=v.objetivos=v.objetivos||[],ix=l.indexOf(n);ix<0?l.push(n):l.splice(ix,1);o.classList.toggle('on',ix<0);o.querySelector('i').innerHTML=ix<0?I('check',12):''}});
@@ -189,7 +218,7 @@ const FF=(()=>{
     <h2>OBSERVACIONES</h2><p style="white-space:pre-wrap">${e(f.obs||'')}</p>
     <h2>DECLARACIÓN</h2><p>“${DECL}” ${fi.acepto?'(aceptada)':''}</p>${fi.img?`<img src="${e(fi.img)}" alt="">`:''}<p>Aclaración: ${e(fi.nombre||'')} · DNI ${e(fi.dni||a.dni||'')} · Fecha: ${fi.fecha?fh(fi.fecha):''}</p>`;
     try{window.print()}catch(x){return false}return true}
-  return {mount,vista,editor,imprimir,aFicha,precarga,alertas,KEYS,SN,TXT,CONTACTO,OBJ};
+  return {mount,vista,editor,imprimir,aFicha,precarga,alertas,ruedaHTML,ruedas,KEYS,SN,TXT,CONTACTO,OBJ};
 })();
 
 const $=s=>document.querySelector(s),m=$('#m');
