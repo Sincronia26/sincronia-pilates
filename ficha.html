@@ -110,7 +110,11 @@ const FF=(()=>{
 .rf .rfi,.rf .rfs{height:38px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--mute);user-select:none;cursor:pointer}
 .rf .rfi{scroll-snap-align:center}.rf .rfi.on{color:var(--ink);font-weight:700;font-size:19px}
 .rf .rfw::after{content:"";position:absolute;left:6px;right:6px;top:74px;height:38px;border-top:1.5px solid var(--pri);border-bottom:1.5px solid var(--pri);pointer-events:none}
-.rf .rfh{font-size:13px;color:var(--mute);margin:6px 2px 12px}.rf .rfh.ok{color:var(--pri);font-weight:600}
+.rf{margin-bottom:12px}.rf .rfh{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.rf .rfbtn{width:100%;min-height:52px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font:inherit;font-size:16px;color:var(--ink);cursor:pointer;text-align:left}
+.rf .rfbtn[hidden],.rf .rfbox[hidden]{display:none}.rf .rfbtn small{color:var(--pri);font-weight:600;font-size:14px;flex:none}.rf .rfbtn.vacio span{color:var(--mute)}
+.rf .rfbox{border:1.5px solid var(--pri);border-radius:18px;padding:8px;background:var(--card)}
+.rf .rfok{margin-top:8px;width:100%;height:48px;border:0;border-radius:14px;background:var(--pri);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
 #ffprint{display:none;background:#fff}
 @media print{body{background:#fff!important}body>*:not(#ffprint){display:none!important}#ffprint{display:block;color:#000;font:12px/1.4 Arial,sans-serif;padding:10px}#ffprint h1{font-size:18px;text-align:center;margin:0 0 10px}#ffprint h2{font-size:13px;margin:12px 0 4px;border-bottom:1px solid #999}#ffprint td{padding:2px 6px;vertical-align:top}#ffprint img{height:70px}}`;
   let cssDone=false;const css=()=>{if(cssDone)return;cssDone=true;const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s)};
@@ -121,27 +125,29 @@ const FF=(()=>{
   const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],IT=38;
   const ruedaHTML=(name,val)=>{const y0=new Date().getFullYear(),col=(c,l,arr)=>`<div class="rfc" data-c="${c}" tabindex="0" role="listbox" aria-label="${l}"><div class="rfs"></div><div class="rfs"></div>${arr.map(x=>`<div class="rfi" data-v="${x[0]}">${x[1]}</div>`).join('')}<div class="rfs"></div><div class="rfs"></div></div>`;
     const ys=[];for(let y=y0-100;y<=y0;y++)ys.push([y,y]);
-    return `<div class="rf" data-rf><input type="hidden" data-k="${name}" name="${name}" value="${e(val||'')}"><div class="rfw">${col('d','Día',Array.from({length:31},(_,i)=>[i+1,i+1]))}${col('m','Mes',MESES.map((m,i)=>[i+1,m]))}${col('y','Año',ys)}</div><p class="rfh"></p></div>`};
+    return `<div class="rf" data-rf><input type="hidden" data-k="${name}" name="${name}" value="${e(val||'')}"><button type="button" class="rfbtn" data-rfopen><span></span><small></small></button><div class="rfbox" hidden><div class="rfw">${col('d','Día',Array.from({length:31},(_,i)=>[i+1,i+1]))}${col('m','Mes',MESES.map((m,i)=>[i+1,m]))}${col('y','Año',ys)}</div><p class="rfh">Deslizá cada rueda y tocá <b>Listo</b>.</p><button type="button" class="rfok" data-rfok>Listo</button></div></div>`};
   function ruedas(root){css();root.querySelectorAll('[data-rf]:not([data-ok])').forEach(rf=>{rf.dataset.ok=1;
-    const hid=rf.querySelector('input'),cols={},hint=rf.querySelector('.rfh');['d','m','y'].forEach(c=>cols[c]=rf.querySelector(`[data-c="${c}"]`));
+    const hid=rf.querySelector('input'),box=rf.querySelector('.rfbox'),btn=rf.querySelector('[data-rfopen]'),cols={};['d','m','y'].forEach(c=>cols[c]=rf.querySelector(`[data-c="${c}"]`));
     const items=c=>[...cols[c].querySelectorAll('.rfi')];
-    const p=String(hid.value||'').split('-').map(Number),ini={y:p[0]||1990,m:p[1]||1,d:p[2]||1};
-    let quieto=true,tm=0;
     const ir=(c,val,suave)=>{const ix=items(c).findIndex(x=>+x.dataset.v===+val);if(ix>=0)cols[c].scrollTo({top:ix*IT,behavior:suave?'smooth':'auto'})};
     const leer=c=>{const l=items(c),ix=Math.max(0,Math.min(l.length-1,Math.round(cols[c].scrollTop/IT)));l.forEach((x,i)=>x.classList.toggle('on',i===ix));return +l[ix].dataset.v};
-    const pintar=()=>{if(hid.value){const q=hid.value.split('-').map(Number),b=new Date(q[0],q[1]-1,q[2]),t=new Date();let n=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))n--;hint.textContent=`✓ ${String(q[2]).padStart(2,'0')}/${String(q[1]).padStart(2,'0')}/${q[0]}`+(n>=0&&n<120?` · ${n} años`:'');hint.className='rfh ok'}else{hint.textContent='Deslizá cada rueda para elegir día, mes y año';hint.className='rfh'}};
-    const fin=()=>{const y=leer('y'),m=leer('m');let d=leer('d');const max=new Date(y,m,0).getDate();if(d>max){d=max;ir('d',d,true)}
-      if(quieto)return;const v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(v!==hid.value){hid.value=v;hid.dispatchEvent(new Event('input',{bubbles:true}))}pintar()};
+    const pintar=()=>{const sp=btn.querySelector('span'),sm=btn.querySelector('small');if(hid.value){const q=hid.value.split('-').map(Number),b=new Date(q[0],q[1]-1,q[2]),t=new Date();let n=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))n--;
+        sp.textContent=`${String(q[2]).padStart(2,'0')}/${String(q[1]).padStart(2,'0')}/${q[0]}`+(n>=0&&n<120?` · ${n} años`:'');sm.textContent='Cambiar';btn.classList.remove('vacio')}
+      else{sp.textContent='Elegir fecha';sm.textContent='Abrir';btn.classList.add('vacio')}};
+    let tm=0;const ajustar=()=>{const y=leer('y'),m=leer('m'),d=leer('d'),max=new Date(y,m,0).getDate();if(d>max)ir('d',max,true)};
     Object.entries(cols).forEach(([c,el])=>{
-      el.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(fin,110)},{passive:true});
-      ['pointerdown','touchstart','wheel','keydown'].forEach(ev=>el.addEventListener(ev,()=>{quieto=false},{passive:true}));
-      el.addEventListener('click',ev=>{const it=ev.target.closest('.rfi');if(it){quieto=false;ir(c,it.dataset.v,true)}});
+      el.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(ajustar,110)},{passive:true});
+      el.addEventListener('click',ev=>{const it=ev.target.closest('.rfi');if(it)ir(c,it.dataset.v,true)});
       el.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowDown'?IT:-IT,behavior:'smooth'})}})});
-    requestAnimationFrame(()=>{ir('y',ini.y);ir('m',ini.m);ir('d',ini.d);['y','m','d'].forEach(leer);pintar()});
+    btn.addEventListener('click',()=>{box.hidden=false;btn.hidden=true;const q=String(hid.value||'').split('-').map(Number);requestAnimationFrame(()=>{ir('y',q[0]||1990);ir('m',q[1]||1);ir('d',q[2]||1);['y','m','d'].forEach(leer)})});
+    rf.querySelector('[data-rfok]').addEventListener('click',()=>{const y=leer('y'),m=leer('m');let d=leer('d');d=Math.min(d,new Date(y,m,0).getDate());
+      const v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(v!==hid.value){hid.value=v;hid.dispatchEvent(new Event('input',{bubbles:true}))}
+      box.hidden=true;btn.hidden=false;pintar();btn.focus()});
+    pintar();
   })}
   const pasos=v=>[
     ['Datos personales',`<div class="fs"><h3>${I('user')}Datos personales</h3><div class="two">${fld('DNI','dni',v,'text','inputmode="numeric"')}${fld('Teléfono','tel',v,'tel')}</div>${fld('Email','email',v,'email')}<div class="f"><span>Fecha de nacimiento</span>${ruedaHTML('nac',v.nac)}</div>${fld('Ocupación','ocupacion',v)}<p class="sub" style="margin:4px 2px 6px;font-weight:600;color:var(--ink)">Contacto de emergencia</p><div class="two">${fld('Nombre','emerg',v)}${fld('Teléfono','emergTel',v,'tel')}</div></div>
-     <div class="fs"><h3>${I('shield')}Cobertura médica</h3><div class="two">${fld('Obra social / prepaga','os',v)}${fld('N° de afiliado','afil',v)}</div><label class="f"><span>Grupo sanguíneo</span><select data-k="grupo">${GRUPOS.map(g=>`<option value="${g}"${g===(v.grupo||'')?' selected':''}>${g||'No sé'}</option>`).join('')}</select></label></div>`],
+     <div class="fs"><h3>${I('shield')}Grupo sanguíneo</h3><label class="f"><span>Si no lo sabés, dejá "No sé"</span><select data-k="grupo">${GRUPOS.map(g=>`<option value="${g}"${g===(v.grupo||'')?' selected':''}>${g||'No sé'}</option>`).join('')}</select></label></div>`],
     ['Salud general',`<div class="fs"><h3>${I('heart')}Salud general</h3><p class="sub">¿Tenés alguna de estas condiciones?</p>${YN.map(q=>yn(q[0],q[1],'¿Cuál?',v)).join('')}<div style="height:8px"></div>${fld('Otro','otroSalud',v,'text','placeholder="Otra condición de salud"')}</div>`],
     ['Lesiones o dolores',`<div class="fs"><h3>${I('pulse')}Lesiones o dolores</h3><p class="sub">¿Tenés o tuviste lesiones o dolores en…?</p>${LES.map(q=>yn(q[0],q[1],'¿Cuál?',v)).join('')}<div style="height:8px"></div>${fld('Otros','otrosLes',v,'text','placeholder="Otra zona"')}${yn(DOLOR[0],DOLOR[1],DOLOR[2],v)}</div>`],
     ['Cirugías y medicación',`<div class="fs"><h3>${I('pill')}Cirugías, medicación y actividad</h3>${MAS.map(q=>yn(q[0],q[1],q[2],v)).join('')}</div>`],
@@ -188,14 +194,14 @@ const FF=(()=>{
     const img=typeof r.firma==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.firma)&&r.firma.length<300000?r.firma:'';
     f.firma={img,nombre:txt(r.firmaNombre,120),dni:txt(r.dni,20),fecha:Date.now(),acepto:!!r.acepto,origen};return f};
   /* datos para precargar el formulario */
-  const precarga=(a,f)=>{const d={tel:a.tel||'',email:a.email||'',dni:a.dni||'',nac:a.nac||''};if(f&&f.v===2){[...TXT,...SN,...SN.map(k=>k+'Det')].forEach(k=>{if(f[k])d[k]=f[k]});d.objetivos=f.objetivos||[]}else if(f){['emerg','emergTel','os','afil','grupo','obs'].forEach(k=>{if(f[k])d[k]=f[k]})}return d};
+  const precarga=(a,f)=>{const d={tel:a.tel||'',email:a.email||'',dni:a.dni||'',nac:a.nac||'',ocupacion:a.ocupacion||''};if(f&&f.v===2){[...TXT,...SN,...SN.map(k=>k+'Det')].forEach(k=>{if(f[k])d[k]=f[k]});d.objetivos=f.objetivos||[]}else if(f){['emerg','emergTel','os','afil','grupo','obs'].forEach(k=>{if(f[k])d[k]=f[k]})}if(a.ocupacion)d.ocupacion=a.ocupacion;return d};
   const alertas=f=>{if(!f||f.v!==2)return [];const r=[];[...YN,...LES,[DOLOR[0],'Dolor actual'],...MAS.filter(q=>q[0]!=='actividad')].forEach(q=>{if(f[q[0]]==='si'){const n={alergia:'Alergia',cirugia:'Cirugía',medic:'Medicación',embarazo:'Embarazo',presion:'Presión'}[q[0]]||q[1].replace(/\s*\(.*\)/,'').replace(/^¿|\?$/g,'');r.push(n+(f[q[0]+'Det']?': '+f[q[0]+'Det']:''))}});if(f.otroSalud)r.push(f.otroSalud);if(f.otrosLes)r.push(f.otrosLes);return r};
   const fh=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`};
   /* vista para el estudio */
   function vista(f,a){css();const row=(l,k)=>`<div class="kv2"><span>${l}</span>${f[k]==='si'?`<span class="si">Sí${f[k+'Det']?' · '+e(f[k+'Det']):''}</span>`:f[k]==='no'?'<span class="no">No</span>':'<span class="no">—</span>'}</div>`;
     const tx=(l,x)=>x?`<div class="kv2"><span>${l}</span><span class="tx">${e(x)}</span></div>`:'';const al_=alertas(f);const fi=f.firma||{};
     return `<div class="ffv">${al_.length?`<div class="alerts">${al_.map(x=>`<span>${e(x.length>40?x.slice(0,38)+'…':x)}</span>`).join('')}</div>`:''}
-    <div class="fs"><h3>${I('user')}Datos</h3>${tx('Edad',edad(a.nac))}${tx('Ocupación',f.ocupacion)}${tx('Emergencia',[f.emerg,f.emergTel].filter(Boolean).join(' · '))}${tx('Obra social',[f.os,f.afil].filter(Boolean).join(' · '))}${tx('Grupo sanguíneo',f.grupo)}</div>
+    <div class="fs"><h3>${I('user')}Datos</h3>${tx('Edad',edad(a.nac))}${tx('Ocupación',a.ocupacion||f.ocupacion)}${tx('Emergencia',[f.emerg,f.emergTel].filter(Boolean).join(' · '))}${tx('Grupo sanguíneo',f.grupo)}</div>
     <div class="fs"><h3>${I('heart')}Salud general</h3>${YN.map(q=>row(q[1],q[0])).join('')}${tx('Otro',f.otroSalud)}</div>
     <div class="fs"><h3>${I('pulse')}Lesiones o dolores</h3>${LES.map(q=>row(q[1],q[0])).join('')}${tx('Otros',f.otrosLes)}${row('Dolor actual','dolor')}</div>
     <div class="fs"><h3>${I('pill')}Cirugías, medicación y actividad</h3>${row('Cirugías','cirugia')}${row('Medicación','medic')}${row('Embarazo','embarazo')}${row('Actividad física','actividad')}</div>
@@ -210,7 +216,7 @@ const FF=(()=>{
   /* imprimir / guardar PDF */
   function imprimir(f,a){const row=(l,k)=>`<tr><td>${l}</td><td><b>${f[k]==='si'?'SÍ':f[k]==='no'?'NO':'—'}</b> ${e(f[k+'Det']||'')}</td></tr>`;const fi=f.firma||{};
     let d=document.getElementById('ffprint');if(!d){d=document.createElement('div');d.id='ffprint';document.body.appendChild(d)}
-    d.innerHTML=`<h1>FICHA DE DATOS Y SALUD · Sincronía Pilates</h1><h2>DATOS PERSONALES</h2><table><tr><td>Nombre y apellido</td><td><b>${e(a.nombre)}</b></td></tr><tr><td>Edad / nacimiento</td><td>${e(edad(a.nac))}${a.nac?' · '+e(String(a.nac).split('-').reverse().join('/')):''}</td></tr><tr><td>DNI</td><td>${e(a.dni||'')}</td></tr><tr><td>Teléfono / Email</td><td>${e(a.tel||'')} ${e(a.email||'')}</td></tr><tr><td>Ocupación</td><td>${e(f.ocupacion||'')}</td></tr><tr><td>Contacto de emergencia</td><td>${e(f.emerg||'')} ${e(f.emergTel||'')}</td></tr><tr><td>Obra social / afiliado / grupo</td><td>${e(f.os||'')} ${e(f.afil||'')} ${e(f.grupo||'')}</td></tr></table>
+    d.innerHTML=`<h1>FICHA DE DATOS Y SALUD · Sincronía Pilates</h1><h2>DATOS PERSONALES</h2><table><tr><td>Nombre y apellido</td><td><b>${e(a.nombre)}</b></td></tr><tr><td>Edad / nacimiento</td><td>${e(edad(a.nac))}${a.nac?' · '+e(String(a.nac).split('-').reverse().join('/')):''}</td></tr><tr><td>DNI</td><td>${e(a.dni||'')}</td></tr><tr><td>Teléfono / Email</td><td>${e(a.tel||'')} ${e(a.email||'')}</td></tr><tr><td>Ocupación</td><td>${e(a.ocupacion||f.ocupacion||'')}</td></tr><tr><td>Contacto de emergencia</td><td>${e(f.emerg||'')} ${e(f.emergTel||'')}</td></tr><tr><td>Grupo sanguíneo</td><td>${e(f.grupo||'')}</td></tr></table>
     <h2>SALUD GENERAL</h2><table>${YN.map(q=>row(q[1],q[0])).join('')}<tr><td>Otro</td><td>${e(f.otroSalud||'')}</td></tr></table>
     <h2>LESIONES O DOLORES</h2><table>${LES.map(q=>row(q[1],q[0])).join('')}<tr><td>Otros</td><td>${e(f.otrosLes||'')}</td></tr>${row('¿Sentís dolor actualmente? ¿Dónde y desde cuándo?','dolor')}</table>
     <h2>CIRUGÍAS · MEDICACIÓN · EMBARAZO · ACTIVIDAD FÍSICA</h2><table>${MAS.map(q=>row(q[1],q[0])).join('')}</table>
