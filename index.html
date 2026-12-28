@@ -552,7 +552,11 @@ const parteTr=p=>p.metodo==='mixto'?(+p.transferencia||0):(p.metodo==='transfere
 const pagoMes=(id,p)=>S.pagos.some(x=>x.alumnoId===id&&x.periodo===p);
 const sinCargo=(a,p)=>!!a.sinCargo&&(!a.sinCargoHasta||String(a.sinCargoHasta).slice(0,7)>=p);
 /* estado de cuenta: lo que debe o tiene a favor pasa al mes siguiente */
-const esperado=(a,m)=>(a.activo===false||sinCargo(a,m))?0:(+a.cuota||0);
+/* precio de la cuota por mes: los aumentos rigen desde el mes elegido, los meses anteriores no cambian */
+const cuotaEn=(a,m)=>{let v=+a.cuota||0;(Array.isArray(a.cuotas)?a.cuotas:[]).filter(x=>x&&x.desde&&x.desde<=m).sort((x,y)=>x.desde<y.desde?-1:1).forEach(x=>{v=+x.monto||0});return v};
+const cuotaFutura=a=>(Array.isArray(a.cuotas)?a.cuotas:[]).filter(x=>x&&x.desde>mesAct()).sort((x,y)=>x.desde<y.desde?-1:1)[0];
+const conCuota=(a,desde,monto)=>{const h=(Array.isArray(a.cuotas)?a.cuotas:[]).filter(x=>x&&x.desde!==desde);h.push({desde,monto:+monto||0});return h.sort((x,y)=>x.desde<y.desde?-1:1)};
+const esperado=(a,m)=>(a.activo===false||sinCargo(a,m))?0:cuotaEn(a,m);
 const inicioCta=a=>{const al_=a.alta?String(a.alta).slice(0,7):'',cr=a.creado&&a.creado>1e12?ymd(new Date(a.creado)).slice(0,7):'';return [al_,cr].filter(Boolean).sort().pop()||mesAct()};
 function cuenta(a,p,skip){
   const ps=S.pagos.filter(x=>x.alumnoId===a.id&&x.id!==skip);
@@ -622,6 +626,7 @@ function vAgenda(){
   <button class="tile" data-a="tab" data-t="semana"><span class="ib">${ic('semana')}</span><div><b style="font-size:20px">Semana</b><span>ver todos los turnos</span></div></button>
   <button class="tile${deben?' warn':''}" data-a="deben"><span class="ib">${ic('receipt')}</span><div><b>${deben}</b><span>deben la cuota</span></div></button>
   <button class="tile${pend?' warn':''}" data-a="tab" data-t="recuperos"><span class="ib">${ic('rotate')}</span><div><b>${pend}</b><span>recuperos sin fecha</span></div></button></div>`;
+  {const u=S.config.ultimaCopia,dias=u?Math.floor((Date.now()-u)/864e5):null;if(!S.loading&&S.alumnos.length&&(dias===null||dias>=30))h+=`<div class="banner ok" style="justify-content:space-between">${ic('shield',18)}<span style="flex:1">${dias===null?'Todavía no guardaste una copia de seguridad.':`Hace ${dias} días que no guardás una copia.`}</span><button class="sbtn" data-a="copia" style="background:var(--pri);color:var(--on)">Guardar</button></div>`}
   h+=`<div class="sec"><h2>Turnos</h2><span>Cupo ${+S.config.cupo||4} por turno</span></div>`;
   if(S.loading)h+=`<div class="empty"><p>Cargando…</p></div>`;
   else if(!ts.length)h+=`<div class="empty"><div class="ib">${ic('cal',26)}</div><h3>No hay clases este día</h3><p>Los turnos aparecen solos cuando les asignás días y horarios a tus alumnos.</p><button class="btn p" data-a="newAl">${ic('userplus')}Nuevo alumno</button></div>`;
@@ -743,7 +748,7 @@ function sheet({title,body,mount,refresh}){
   return o;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheets.length)sheets[sheets.length-1].close()});
-function ask(text,ok='Eliminar'){return new Promise(res=>{let done=false;const o=sheet({title:'¿Confirmás?',body:`<p style="margin:0 0 16px;font-size:15px"></p><div class="btns"><button class="btn d w" data-ok>${ic('trash',18)}${esc(ok)}</button><button class="btn w" data-close>Cancelar</button></div>`,mount:o=>{o.bd.querySelector('p').textContent=text;o.bd.querySelector('[data-ok]').onclick=()=>{done=true;res(true);o.close()}}});const c=o.close;o.close=()=>{if(!done)res(false);done=true;c()}})}
+function ask(text,ok='Eliminar',peligro=true){return new Promise(res=>{let done=false;const o=sheet({title:'¿Confirmás?',body:`<p style="margin:0 0 16px;font-size:15px"></p><div class="btns"><button class="btn ${peligro?'d':'p'} w" data-ok>${ic(peligro?'trash':'check',18)}${esc(ok)}</button><button class="btn w" data-close>Cancelar</button></div>`,mount:o=>{o.bd.querySelector('p').textContent=text;o.bd.querySelector('[data-ok]').onclick=()=>{done=true;res(true);o.close()}}});const c=o.close;o.close=()=>{if(!done)res(false);done=true;c()}})}
 
 const alOpts=sel=>`<option value="">Elegí un alumno…</option>`+S.alumnos.slice().sort(byName).filter(a=>a.activo!==false||a.id===sel).map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.nombre)}</option>`).join('');
 const fld=(lab,inner)=>`<label class="f"><span>${lab}</span>${inner}</label>`;
@@ -761,7 +766,8 @@ function formAlumno(id){
   ${fld('Teléfono / WhatsApp',inp('tel',x.tel,'tel','placeholder="261 555 1234"'))}
   ${fld('Email',inp('email',x.email,'email'))}${fld('Ocupación',inp('ocupacion',x.ocupacion||(x.ficha&&x.ficha.ocupacion)||''))}</div>
   <div class="fs"><h3>${ic('wallet',16)}Plan y cuota</h3>
-  <div class="two">${fld('Plan',`<select name="plan">${PLANES.map(p=>`<option${p===x.plan?' selected':''}>${p}</option>`).join('')}</select>`)}${fld('Cuota mensual',`<div class="money"><b>$</b>${inp('cuota',x.cuota,'number','inputmode="numeric" min="0" step="500"')}</div>`)}</div>
+  <div class="two">${fld('Plan',`<select name="plan">${PLANES.map(p=>`<option${p===x.plan?' selected':''}>${p}</option>`).join('')}</select>`)}${fld('Cuota mensual',`<div class="money"><b>$</b>${inp('cuota',a?cuotaEn(x,mesAct()):x.cuota,'number','inputmode="numeric" min="0" step="500"')}</div>`)}</div>
+  ${a?`<label class="f"><span>Si cambiás la cuota, rige desde</span><select name="cuotaDesde"><option value="${mesMove(mesAct(),1)}">${mesLbl(mesMove(mesAct(),1))} (el mes que viene)</option><option value="${mesAct()}">${mesLbl(mesAct())} (este mes)</option></select></label>${cuotaFutura(x)?`<p class="hint" style="margin:-4px 2px 12px">${ic('clock',14)}Desde ${mesLbl(cuotaFutura(x).desde).toLowerCase()} pasa a ${money(cuotaFutura(x).monto)}.</p>`:''}`:''}
   <label class="hint" style="font-size:15px;color:var(--ink);margin:0 2px 12px;gap:10px"><input type="checkbox" name="sinCargo" ${x.sinCargo?'checked':''} style="width:22px;height:22px;accent-color:var(--pri);margin:0">${ic('gift',18)}Sin cargo (no paga cuota)</label>
   <div id="sc" ${x.sinCargo?'':'hidden'}><div class="two">${fld('Motivo',inp('sinCargoMotivo',x.sinCargoMotivo,'text','placeholder="Becada, canje…" list="motivos"'))}${fld('Sin cargo hasta',inp('sinCargoHasta',x.sinCargoHasta,'date'))}</div><p class="hint" style="margin:-4px 2px 12px">Dejá la fecha vacía si es sin cargo por tiempo indefinido.</p></div>
   <datalist id="motivos"><option value="Becada"><option value="Familiar"><option value="Canje"><option value="Instructora"></datalist>
@@ -779,9 +785,10 @@ function formAlumno(id){
     const scb=o.bd.querySelector('[name=sinCargo]');scb.onchange=()=>{o.bd.querySelector('#sc').hidden=!scb.checked};
     o.bd.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
       const nom=String(f.get('nombre')||'').trim();if(!nom)return;
-      const d={...(a?clean(a):{creado:Date.now()}),nombre:nom,dni:f.get('dni').trim(),nac:f.get('nac'),tel:f.get('tel').trim(),email:f.get('email').trim(),ocupacion:String(f.get('ocupacion')||'').trim(),plan:f.get('plan'),cuota:+f.get('cuota')||0,alta:f.get('alta'),notas:f.get('notas').trim(),
+      const d={...(a?clean(a):{creado:Date.now()}),nombre:nom,dni:f.get('dni').trim(),nac:f.get('nac'),tel:f.get('tel').trim(),email:f.get('email').trim(),ocupacion:String(f.get('ocupacion')||'').trim(),plan:f.get('plan'),alta:f.get('alta'),notas:f.get('notas').trim(),
         horarios:[...hrs.querySelectorAll('.hrow')].map(r=>({d:+r.querySelector('select').value,h:r.querySelectorAll('select')[1].value})).filter(h=>h.h),
         activo:a?f.get('activo')==='on':true};
+      {const nueva=+f.get('cuota')||0;if(!a)d.cuota=nueva;else if(nueva!==cuotaEn(a,mesAct())){const desde=f.get('cuotaDesde')||mesAct();d.cuotas=conCuota(a,desde,nueva)}}
       d.sinCargo=f.get('sinCargo')==='on';d.sinCargoMotivo=d.sinCargo?String(f.get('sinCargoMotivo')||'').trim():'';d.sinCargoHasta=d.sinCargo?String(f.get('sinCargoHasta')||''):'';
       delete d.ejemplo;if(a&&a.ejemplo)d.ejemplo=true;
       const nid=id||uid();
@@ -883,7 +890,7 @@ function verAlumno(id,tab='datos'){
   let t=tab,seen=false;
   const draw=o=>{const a=al(id);if(!a){if(seen)o.close();else o.bd.innerHTML='<p class="hint">Cargando…</p>';return}seen=true;
     const m=mesAct(),cta=cuenta(a,m),ok=cta.resto<=0,f=ficha(a),w=waNum(a.tel);
-    let h=`<div class="prof">${av(a)}<div><h3></h3><p>${esc(a.plan||'')}${a.cuota?' · '+money(a.cuota):''}</p></div></div>
+    let h=`<div class="prof">${av(a)}<div><h3></h3><p>${esc(a.plan||'')}${cuotaEn(a,mesAct())?' · '+money(cuotaEn(a,mesAct())):''}${cuotaFutura(a)?` · desde ${MESES[+cuotaFutura(a).desde.slice(5)-1]} ${money(cuotaFutura(a).monto)}`:''}</p></div></div>
     <div class="qa">${w?`<a class="sbtn" href="https://wa.me/${w}" target="_blank" rel="noopener">${ic('chat',16)}WhatsApp</a>`:''}
     ${ok?estadoTag(a,m,1):`<button class="sbtn" data-a="cobrar" data-id="${esc(a.id)}" style="background:var(--claysoft);color:var(--clay)">${ic('wallet',16)}Cobrar ${money(cta.resto)}</button>`}</div>
     <div class="seg">${[['datos','Datos','user'],['ficha','Ficha','heart'],['pagos','Pagos','wallet'],['rec','Recuperos','rotate']].map(x=>`<button class="${t===x[0]?'on':''}" data-t="${x[0]}">${x[1]}${x[0]==='ficha'&&f.nueva?'<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:middle"></i>':''}</button>`).join('')}</div>`;
@@ -1008,6 +1015,38 @@ function fichasNuevas(){
     if(e.target.closest('[data-todas]')){const ops=nuevas().map(a=>['set','alumnos',a.id,{...clean(a),ficha:{...ficha(a),nueva:false}}]);try{await fb.batch(ops);toast('Listo, todas vistas')}catch(err){dbErr(err)}}})}});
 }
 
+/* copia de seguridad: en el celular abre el menú Compartir (Drive, Archivos, WhatsApp, mail) */
+async function guardarCopia(){
+  const cfg={...S.config};delete cfg.pin;
+  const texto=JSON.stringify({app:'sincronia-pilates',version:1,fecha:new Date().toISOString(),config:cfg,alumnos:S.alumnos,pagos:S.pagos,recuperos:S.recuperos},null,1);
+  const base=`sincronia-copia-${hoy()}`;let hecho=false;
+  for(const [ext,tipo] of [['json','application/json'],['txt','text/plain']]){
+    let fl;try{fl=new File([texto],`${base}.${ext}`,{type:tipo})}catch(e){break}
+    if(navigator.canShare&&navigator.canShare({files:[fl]})){
+      try{await navigator.share({files:[fl],title:'Copia de Sincronía Pilates',text:`Copia de seguridad del ${fCorta(hoy())}`});hecho=true}
+      catch(e){if(e&&e.name==='AbortError'){toast('Copia cancelada','x');return false}}
+      break}}
+  if(!hecho){descargar(`${base}.json`,texto);hecho=true}
+  put('config','general',{...S.config,ultimaCopia:Date.now()}).catch(()=>{});
+  toast('Copia guardada','check');return true;
+}
+
+function actualizarPrecios(){
+  const meses=[1,2,3].map(n=>mesMove(mesAct(),n));let desde=meses[0];
+  const grupos=()=>{const g={};activos().forEach(a=>{const k=a.plan||'Sin plan';(g[k]=g[k]||[]).push(a)});return Object.entries(g).sort((x,y)=>PLANES.indexOf(x[0])-PLANES.indexOf(y[0]))};
+  const precios=l=>{const c={};l.forEach(a=>{const v=cuotaEn(a,mesMove(desde,-1));c[v]=(c[v]||0)+1});return Object.entries(c).sort((x,y)=>y[1]-x[1])};
+  sheet({title:'Actualizar precios',body:`<div class="fs"><label class="f"><span>Los precios nuevos rigen desde</span><select data-desde>${meses.map(m=>`<option value="${m}">${mesLbl(m)}</option>`).join('')}</select></label><p class="hint" style="margin:-4px 2px 0">${ic('check',14)}${mesLbl(mesAct())} y los meses anteriores quedan como están.</p></div>
+    <div class="fs" data-filas></div><p class="hint" style="margin:-4px 4px 12px">Dejá vacío el plan que no cambia. Si algún alumno tiene un precio especial, después lo podés ajustar desde su ficha.</p>
+    <div class="btns"><button class="btn p w" data-aplicar>${ic('check')}Aplicar aumento</button></div>`,
+  mount(o){const filas=o.bd.querySelector('[data-filas]'),gs=grupos();
+    const dibujar=()=>{filas.innerHTML=gs.length?gs.map(([plan,l],i)=>`<div style="padding:8px 0;${i?'border-top:1px solid var(--line)':''}"><b style="font-weight:600">${esc(plan)}</b><p class="hint" style="margin:2px 0 8px">${l.length} ${l.length===1?'alumno':'alumnos'} · hoy ${precios(l).map(([v,n])=>money(v)+(precios(l).length>1?` (${n})`:'')).join(', ')}</p><div class="money"><b>$</b><input data-plan="${i}" type="number" inputmode="numeric" min="0" step="500" placeholder="Precio nuevo" style="width:100%;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:0 14px 0 32px;height:48px;color:var(--ink)"></div></div>`).join(''):'<p class="hint">No hay alumnos activos.</p>'};
+    dibujar();o.bd.querySelector('[data-desde]').onchange=e=>{desde=e.target.value;const vals=[...filas.querySelectorAll('[data-plan]')].map(x=>x.value);dibujar();filas.querySelectorAll('[data-plan]').forEach((x,i)=>x.value=vals[i]||'')};
+    o.bd.querySelector('[data-aplicar]').onclick=async()=>{const cambios=[];filas.querySelectorAll('[data-plan]').forEach(x=>{const v=+x.value;if(v>0)gs[+x.dataset.plan][1].forEach(a=>cambios.push([a,v]))});
+      if(!cambios.length){toast('Poné al menos un precio nuevo','alert');return}
+      if(!await ask(`Se actualiza la cuota de ${cambios.length} ${cambios.length===1?'alumno':'alumnos'} desde ${mesLbl(desde).toLowerCase()}. ${mesLbl(mesAct())} no cambia.`,'Aplicar aumento',false))return;
+      try{for(const [a,v] of cambios){const cur=al(a.id)||a;await put('alumnos',a.id,{...clean(cur),cuotas:conCuota(cur,desde,v)})}o.close();toast(`Precios nuevos desde ${mesLbl(desde).toLowerCase()}`,'wallet')}catch(e){}}}});
+}
+
 function slotP(id,hora){
   const a=al(id);if(!a)return;const r=S.recuperos.find(x=>x.alumnoId===id&&x.falta===st.day);
   sheet({title:hora+' · '+fCorta(st.day),body:`<div class="prof">${av(a)}<div><h3></h3><p>${esc(horTxt(a))}</p></div></div>
@@ -1062,13 +1101,15 @@ function modoAlumno(id){
 function settings(){
   const ej=isEj(),u=settings.user;
   sheet({title:'Ajustes',body:`<form><div class="fs"><h3>${ic('sliders',16)}Turnos y modo alumno</h3>${fld('Cupo de alumnos por turno',inp('cupo',S.config.cupo||4,'number','inputmode="numeric" min="1" max="40"'))}${fld('PIN para salir del modo alumno',inp('pin',S.config.pin||'','password','inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Opcional, ej: 4 números"'))}<p class="hint" style="margin:-4px 2px 12px">Así el alumno no puede salir de su ficha y ver la app.</p><button class="btn p w" type="submit">${ic('check')}Guardar</button></div></form>
-  <div class="fs"><h3>${ic('shield',16)}Copia de seguridad</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Bajá todos los alumnos, fichas, pagos y recuperos en un archivo. Conviene hacerlo una vez por mes.</p><div class="btns"><button class="btn w" data-bk>${ic('upload',18)}Descargar copia (.json)</button><label class="btn w">${ic('rotate',18)}Restaurar una copia<input type="file" accept="application/json,.json" hidden data-rs></label></div></div>
+  <div class="fs"><h3>${ic('wallet',16)}Precios</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Cargá los precios nuevos cuando quieras y elegí desde qué mes rigen. El mes actual y los anteriores no cambian.</p><button class="btn w" data-precios>${ic('wallet',18)}Actualizar precios</button></div>
+  <div class="fs"><h3>${ic('shield',16)}Copia de seguridad</h3><p style="margin:0 0 10px;font-size:14px;color:var(--mute)">Guarda alumnos, fichas, pagos y recuperos en un archivo con la fecha. Al tocar el botón elegís dónde: <b>Google Drive</b>, <b>Archivos</b>, <b>WhatsApp</b> o mail. Conviene hacerla una vez por mes.</p><p class="hint" style="margin:0 2px 12px">${ic('clock',14)}${S.config.ultimaCopia?'Última copia: '+fCorta(ymd(new Date(S.config.ultimaCopia))):'Todavía no guardaste ninguna copia.'}</p><div class="btns"><button class="btn p w" data-bk>${ic('upload',18)}Guardar copia</button><label class="btn w">${ic('rotate',18)}Restaurar una copia<input type="file" accept="application/json,.json,text/plain,.txt" hidden data-rs></label></div></div>
   ${ej?`<div class="fs"><h3>${ic('sparkle',16)}Datos de ejemplo</h3><button class="btn d w" data-ej>${ic('trash',18)}Borrar datos de ejemplo</button></div>`:''}
   <div class="fs"><h3>${ic('user',16)}Cuenta</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Entraste como <b data-me></b>. Solo las cuentas de Google autorizadas en las reglas de Firebase pueden ver estos datos.</p><button class="btn w" data-out>${ic('x',18)}Cerrar sesión</button></div>`,
   mount(o){o.bd.querySelector('[data-me]').textContent=u?u.email:'';
     o.bd.querySelector('form').onsubmit=async e=>{e.preventDefault();const c=Math.max(1,+e.target.cupo.value||4);
       try{await put('config','general',{...S.config,cupo:c,pin:String(e.target.pin.value||'').trim()});o.close();toast('Ajustes guardados')}catch(err){}};
-    o.bd.querySelector('[data-bk]').onclick=()=>{const data={app:'sincronia-pilates',version:1,fecha:new Date().toISOString(),config:S.config,alumnos:S.alumnos,pagos:S.pagos,recuperos:S.recuperos};descargar(`sincronia-copia-${hoy()}.json`,JSON.stringify(data,null,1));toast('Copia descargada','check')};
+    o.bd.querySelector('[data-precios]').onclick=()=>{o.close();actualizarPrecios()};
+    o.bd.querySelector('[data-bk]').onclick=async()=>{if(await guardarCopia())o.close()};
     o.bd.querySelector('[data-rs]').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;let d;try{d=JSON.parse(await fl.text())}catch(x){toast('El archivo no es una copia válida','alert');return}
       if(!d||d.app!=='sincronia-pilates'){toast('El archivo no es una copia de esta app','alert');return}
       if(!await ask(`Se van a cargar ${(d.alumnos||[]).length} alumnos, ${(d.pagos||[]).length} pagos y ${(d.recuperos||[]).length} recuperos. Lo que tenga el mismo registro se reemplaza.`,'Restaurar'))return;
@@ -1100,6 +1141,7 @@ const A={
   slotP:d=>slotP(d.id,d.h),
   semDia:d=>{st.day=d.d;go('agenda')},
   settings:()=>settings(),
+  copia:()=>guardarCopia(),
   fichasNuevas:()=>fichasNuevas(),
   fab:()=>({alumnos:()=>formAlumno(),pagos:()=>formPago({periodo:st.mes}),recuperos:()=>formRec()}[st.tab]||quick)()
 };
@@ -1121,7 +1163,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612150218';let verAvisada=false;
+const VERSION='202612280044';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
