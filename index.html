@@ -76,6 +76,10 @@ main{max-width:640px;margin:0 auto;padding:4px 16px calc(120px + env(safe-area-i
 .wkh.td{background:var(--pri);color:#fff}.wkh.td b{color:#fff}
 .wkt{font:600 12px Montserrat,sans-serif;color:var(--pri);padding-top:8px;text-align:right;padding-right:2px}
 .wkc{border:0;background:var(--card);border-radius:12px;padding:6px 4px;min-height:64px;text-align:left;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;cursor:pointer}
+.slot.cx{background:transparent;box-shadow:none;border:1.5px dashed var(--line)} .slot.cx .hr{color:var(--mute);text-decoration:line-through} .cxm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--clay);font-size:14px;margin-bottom:4px} .cxn{font-size:13px;color:var(--mute);margin:0 0 10px}
+.wkc.cx{background:transparent;box-shadow:none;border:1.5px dashed var(--clay)} .wkc.cx em{background:var(--claysoft);color:var(--clay);font-size:10px}
+.ckl{font-size:15px;color:var(--ink);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);margin:0} .ckl:last-of-type{border-bottom:0} .ckl input{width:22px;height:22px;margin:0;accent-color:var(--pri);flex:none} .ckl span{margin-left:auto;color:var(--mute);font-size:13px}
+.sug button.on{background:var(--pri);color:var(--on);border-color:var(--pri)}
 .wkc.v{background:transparent;box-shadow:none;border:1.5px dashed var(--line);cursor:default}
 .wkc em{font-style:normal;font-size:11px;font-weight:700;color:var(--pri);background:var(--soft);border-radius:8px;padding:1px 5px;align-self:flex-start;margin-bottom:2px}
 .wkc em.full{background:var(--claysoft);color:var(--clay)}
@@ -583,16 +587,31 @@ const nuevas=()=>S.alumnos.filter(a=>ficha(a).nueva).sort((x,y)=>(ficha(y).recib
 const hhmm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const medAlert=a=>{const f=ficha(a);if(f.v===2)return FF.alertas(f).length>0;return !!(f.patologias||f.lesiones||f.alergias||f.cirugias||f.restricciones||(f.embarazo==='si'))};
 const aptoVencido=a=>false;
-const horTxt=a=>{const g={};(a.horarios||[]).forEach(h=>{if(!h.h)return;(g[h.h]=g[h.h]||[]).push(h.d)});const k=Object.keys(g).sort(sortH);return k.length?k.map(h=>g[h].sort().map(d=>DC[d]).join(', ')+' '+h).join(' · '):'Sin horario fijo'};
+/* horarios con fecha de vigencia: un cambio programado rige desde la fecha elegida y los días anteriores quedan como estaban */
+const HH=a=>(Array.isArray(a.horariosDesde)?a.horariosDesde:[]).filter(x=>x&&x.desde).sort((x,y)=>x.desde<y.desde?-1:1);
+const horEn=(a,f)=>{let v=a.horarios||[];HH(a).forEach(x=>{if(x.desde<=f)v=x.horarios||[]});return v};
+const horFut=a=>HH(a).find(x=>x.desde>hoy());
+const horKey=l=>JSON.stringify((l||[]).filter(h=>h&&h.h).map(h=>+h.d+' '+h.h).sort());
+const conHor=(a,desde,l)=>{const h=HH(a).filter(x=>x.desde!==desde);h.push({desde,horarios:l});return h.sort((x,y)=>x.desde<y.desde?-1:1)};
+const horLista=l=>{const g={};(l||[]).forEach(h=>{if(!h.h)return;(g[h.h]=g[h.h]||[]).push(h.d)});const k=Object.keys(g).sort(sortH);return k.length?k.map(h=>g[h].sort().map(d=>DC[d]).join(', ')+' '+h).join(' · '):'Sin horario fijo'};
+const horTxt=a=>horLista(horEn(a,hoy()));
+const fDesde=f=>{const d=parse(f);return f===hoy()?'hoy':(d.getDate()===1?`el 1° de ${MESES[d.getMonth()]}`:`el ${DIAS[d.getDay()].toLowerCase()} ${d.getDate()}/${d.getMonth()+1}`)};
+const desdeOpts=()=>{const t=hoy(),d=parse(t),lun=new Date(d);lun.setDate(d.getDate()+((8-d.getDay())%7||7));const m1=ymd(new Date(d.getFullYear(),d.getMonth()+1,1));return [[m1,`1° de ${MESES[parse(m1).getMonth()]} (mes que viene)`],[ymd(lun),`${DIAS[1]} ${lun.getDate()}/${lun.getMonth()+1} (semana que viene)`],[t,'Hoy, ya mismo'],['otra','Otra fecha…']]};
+const desdeSel=name=>`<select name="${name}">${desdeOpts().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="date" name="${name}Otra" min="${hoy()}" hidden style="margin-top:8px">`;
+const desdeVal=(f,name)=>{const v=f.get(name);return v==='otra'?String(f.get(name+'Otra')||''):v};
+const desdeWire=(root,name)=>{const s=root.querySelector(`[name=${name}]`),i=root.querySelector(`[name=${name}Otra]`);if(s&&i)s.onchange=()=>{i.hidden=s.value!=='otra'}};
+/* clases canceladas (feriados, cortes de luz…): se guardan en la configuración */
+const cancelados=()=>Array.isArray(S.config.cancelados)?S.config.cancelados.filter(Boolean):[];
+const cancelDe=(f,h)=>cancelados().find(c=>c.f===f&&(!c.h||c.h===h));
 const isEj=()=>S.alumnos.some(a=>a.ejemplo)||S.pagos.some(a=>a.ejemplo)||S.recuperos.some(a=>a.ejemplo);
 
 /* turnos de un día */
 function turnos(date,skipRec){
   const wd=parse(date).getDay(),m={};
   const slot=h=>m[h]=m[h]||{h,regs:[],recs:[]};
-  activos().forEach(a=>(a.horarios||[]).forEach(h=>{if(+h.d===wd&&h.h){const falta=S.recuperos.find(r=>r.alumnoId===a.id&&r.falta===date);slot(h.h).regs.push({a,falta})}}));
+  activos().forEach(a=>horEn(a,date).forEach(h=>{if(+h.d===wd&&h.h){const falta=S.recuperos.find(r=>r.alumnoId===a.id&&r.falta===date);slot(h.h).regs.push({a,falta})}}));
   S.recuperos.forEach(r=>{if(r.fecha===date&&r.hora&&r.id!==skipRec){const a=al(r.alumnoId);slot(r.hora).recs.push({a:a||{id:r.alumnoId,nombre:r.nombre||'Alumno'},r})}});
-  return Object.values(m).sort((a,b)=>sortH(a.h,b.h)).map(s=>({...s,n:s.regs.filter(x=>!x.falta).length+s.recs.length}));
+  return Object.values(m).sort((a,b)=>sortH(a.h,b.h)).map(s=>{const cancel=cancelDe(date,s.h);return {...s,cancel,n:cancel?0:s.regs.filter(x=>!x.falta).length+s.recs.length}});
 }
 const ocup=(date,hora,skip)=>{const t=turnos(date,skip).find(s=>s.h===hora);return t?t.n:0};
 
@@ -606,12 +625,14 @@ async function drop(col,id){if(!fb)throw new Error('sin conexión');return pront
 const clean=o=>{const c={...o};delete c.id;return c};
 
 /* ---------- vistas ---------- */
+const slotCx=t=>`<div class="slot cx"><div><div class="hr">${esc(t.h)}</div><div class="cap">Cancelada</div></div><div><div class="cxm">${ic('calx',16)}<b>${esc(t.cancel.motivo||'Clase cancelada')}</b>${t.cancel.rec?`<span class="tag">${ic('rotate',12)}Con recupero</span>`:''}</div><p class="cxn">${[...t.regs.map(x=>x.a),...t.recs.map(x=>x.a)].map(a=>esc(String(a.nombre||'').trim().split(/\s+/)[0])).join(', ')||'Sin alumnos'}</p><button class="sbtn" data-a="reactivar" data-c="${esc(t.cancel.id)}">${ic('rotate',14)}${t.cancel.h?'Reactivar esta clase':'Reactivar el día'}</button></div></div>`;
 function vAgenda(){
   const base=parse(startDay());base.setDate(base.getDate()-(base.getDay()-1)+st.week*7);
   const days=[...Array(5)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return ymd(d)});
   const ts=turnos(st.day),tot=ts.reduce((s,t)=>s+t.n,0),t0=hoy();
   const isHoy=st.day===t0;
-  const sub=ts.length?`${tot} ${tot===1?'alumno':'alumnos'} en ${ts.length} ${ts.length===1?'turno':'turnos'}`:'Sin turnos este día';
+  const vivos=ts.filter(t=>!t.cancel),cxDia=cancelados().find(c=>c.f===st.day&&!c.h);
+  const sub=cxDia?`Clases canceladas · ${esc(cxDia.motivo||'')}`:(vivos.length?`${tot} ${tot===1?'alumno':'alumnos'} en ${vivos.length} ${vivos.length===1?'turno':'turnos'}`+(vivos.length<ts.length?' · '+(ts.length-vivos.length)+' cancelado'+(ts.length-vivos.length>1?'s':''):''):(ts.length?'Clases canceladas':'Sin turnos este día'));
   const pre=[0,6].includes(new Date().getDay())&&st.day===startDay()?'Fin de semana · próxima clase':(isHoy?'Hoy':(st.day<t0?'Día pasado':'Próximamente'));
   const act=activos(),m=mesAct();
   const cobrado=S.pagos.filter(p=>p.periodo===m).reduce((s,p)=>s+(+p.monto||0),0);
@@ -620,7 +641,7 @@ function vAgenda(){
   let h=banner();
   if(isEj())h+=`<p class="sample">${ic('sparkle',14)}Estás viendo datos de ejemplo. Podés borrarlos desde Ajustes.</p>`;
   h+=`<section class="hero"><small>${pre}</small><h1>${fLarga(st.day)}</h1><p>${sub}</p>
-  <div class="week"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left',20)}</button><div class="days">${days.map(d=>{const dd=parse(d),has=turnos(d).length>0;return `<button class="day${d===st.day?' on':''}${d===t0?' td':''}" data-a="day" data-d="${d}"><span>${DC[dd.getDay()]}</span><b>${dd.getDate()}</b><i class="${has?'':'no'}"></i></button>`}).join('')}</div><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right',20)}</button></div></section>`;
+  <div class="week"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left',20)}</button><div class="days">${days.map(d=>{const dd=parse(d),has=turnos(d).some(t=>!t.cancel);return `<button class="day${d===st.day?' on':''}${d===t0?' td':''}" data-a="day" data-d="${d}"><span>${DC[dd.getDay()]}</span><b>${dd.getDate()}</b><i class="${has?'':'no'}"></i></button>`}).join('')}</div><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right',20)}</button></div></section>`;
   h+=`<div class="tiles">
   <button class="tile" data-a="tab" data-t="alumnos"><span class="ib">${ic('users')}</span><div><b>${act.length}</b><span>alumnos activos</span></div></button>
   <button class="tile" data-a="tab" data-t="semana"><span class="ib">${ic('semana')}</span><div><b style="font-size:20px">Semana</b><span>ver todos los turnos</span></div></button>
@@ -628,9 +649,10 @@ function vAgenda(){
   <button class="tile${pend?' warn':''}" data-a="tab" data-t="recuperos"><span class="ib">${ic('rotate')}</span><div><b>${pend}</b><span>recuperos sin fecha</span></div></button></div>`;
   {const u=S.config.ultimaCopia,dias=u?Math.floor((Date.now()-u)/864e5):null;if(!S.loading&&S.alumnos.length&&(dias===null||dias>=30))h+=`<div class="banner ok" style="justify-content:space-between">${ic('shield',18)}<span style="flex:1">${dias===null?'Todavía no guardaste una copia de seguridad.':`Hace ${dias} días que no guardás una copia.`}</span><button class="sbtn" data-a="copia" style="background:var(--pri);color:var(--on)">Guardar</button></div>`}
   h+=`<div class="sec"><h2>Turnos</h2><span>Cupo ${+S.config.cupo||4} por turno</span></div>`;
+  if(!S.loading&&vivos.length)h+=`<div style="display:flex;justify-content:flex-end;margin:-6px 0 10px"><button class="sbtn" data-a="cancelar">${ic('calx',15)}Cancelar clases de este día</button></div>`;
   if(S.loading)h+=`<div class="empty"><p>Cargando…</p></div>`;
   else if(!ts.length)h+=`<div class="empty"><div class="ib">${ic('cal',26)}</div><h3>No hay clases este día</h3><p>Los turnos aparecen solos cuando les asignás días y horarios a tus alumnos.</p><button class="btn p" data-a="newAl">${ic('userplus')}Nuevo alumno</button></div>`;
-  else h+=ts.map(t=>{const c=+S.config.cupo||4,pc=Math.min(100,t.n/c*100);return `<div class="slot"><div><div class="hr">${esc(t.h)}</div><div class="cap${t.n>=c?' full':''}">${t.n}/${c} lugares<div class="bar"><i style="width:${pc}%"></i></div></div></div><div>${
+  else h+=ts.map(t=>{if(t.cancel)return slotCx(t);const c=+S.config.cupo||4,pc=Math.min(100,t.n/c*100);return `<div class="slot"><div><div class="hr">${esc(t.h)}</div><div class="cap${t.n>=c?' full':''}">${t.n}/${c} lugares<div class="bar"><i style="width:${pc}%"></i></div></div></div><div>${
     t.regs.sort((x,y)=>byName(x.a,y.a)).map(x=>`<button class="pp${x.falta?' off':''}" data-a="slotP" data-id="${esc(x.a.id)}" data-h="${esc(t.h)}">${av(x.a)}<span class="nm">${esc(x.a.nombre)}</span>${medAlert(x.a)?`<span class="med" title="Ficha médica con observaciones">${ic('heart',18)}</span>`:''}${x.falta?`<span class="tag c">${ic('calx',12)}Falta</span>`:''}</button>`).join('')+
     t.recs.map(x=>`<button class="pp" data-a="recOpen" data-id="${esc(x.r.id)}">${av(x.a)}<span class="nm">${esc(x.a.nombre)}</span>${medAlert(x.a)?`<span class="med">${ic('heart',18)}</span>`:''}<span class="tag">${ic('rotate',12)}Recupera</span></button>`).join('')
   }</div></div>`}).join('');
@@ -641,7 +663,7 @@ function vSemana(){
   const base=parse(startDay());base.setDate(base.getDate()-(base.getDay()-1)+st.week*7);
   const days=[...Array(5)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return ymd(d)}),t0=hoy(),c=+S.config.cupo||4;
   const T={};days.forEach(d=>T[d]=turnos(d));const horas=[...new Set(days.flatMap(d=>T[d].map(x=>x.h)))].sort(sortH);
-  const tot=days.reduce((a,d)=>a+T[d].length,0),libres=days.reduce((a,d)=>a+T[d].reduce((b,x)=>b+Math.max(0,c-x.n),0),0);
+  const tot=days.reduce((a,d)=>a+T[d].filter(x=>!x.cancel).length,0),libres=days.reduce((a,d)=>a+T[d].filter(x=>!x.cancel).reduce((b,x)=>b+Math.max(0,c-x.n),0),0);
   const d0=parse(days[0]),d4=parse(days[4]);
   const rango=d0.getMonth()===d4.getMonth()?`${d0.getDate()} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`:`${d0.getDate()} ${MESES[d0.getMonth()].slice(0,3)} – ${d4.getDate()} ${MESES[d4.getMonth()].slice(0,3)}`;
   let h=banner()+`<button class="sbtn" data-a="tab" data-t="agenda" style="margin-bottom:8px">${ic('left',16)}Agenda</button><div class="mth"><button class="icb" data-a="wk" data-n="-1" aria-label="Semana anterior">${ic('left')}</button><h2>${rango}</h2><button class="icb" data-a="wk" data-n="1" aria-label="Semana siguiente">${ic('right')}</button></div>`;
@@ -651,8 +673,9 @@ function vSemana(){
   horas.forEach(hr=>{h+=`<div class="wkt">${esc(hr)}</div>`;days.forEach(d=>{const t=T[d].find(x=>x.h===hr);
     if(!t){h+=`<div class="wkc v"></div>`;return}
     const nm=a=>esc(String(a.nombre||'').trim().split(/\s+/)[0]);
+    if(t.cancel){h+=`<button class="wkc cx" data-a="semDia" data-d="${d}"><em>${esc(t.cancel.motivo||'Cancelada')}</em>${t.regs.map(x=>`<span class="fx">${nm(x.a)}</span>`).join('')}</button>`;return}
     h+=`<button class="wkc" data-a="semDia" data-d="${d}" aria-label="${esc(DIAS[parse(d).getDay()])} ${esc(hr)}"><em class="${t.n>=c?'full':''}">${t.n}/${c}</em>${t.regs.sort((x,y)=>byName(x.a,y.a)).map(x=>`<span class="${x.falta?'fx':''}">${nm(x.a)}</span>`).join('')}${t.recs.map(x=>`<span class="r">↻ ${nm(x.a)}</span>`).join('')}</button>`})});
-  h+=`</div><div class="wkl"><span><b style="color:var(--pri)">↻ Nombre</b> viene a recuperar</span><span><s>Nombre</s> avisó que falta</span><span>Tocá un turno para ver ese día</span></div>`;
+  h+=`</div><div class="wkl"><span><b style="color:var(--pri)">↻ Nombre</b> viene a recuperar</span><span><s>Nombre</s> avisó que falta</span><span><b style="color:var(--clay)">- - -</b> clase cancelada</span><span>Tocá un turno para ver ese día</span></div>`;
   return h;
 }
 function alRows(){
@@ -772,8 +795,9 @@ function formAlumno(id){
   <div id="sc" ${x.sinCargo?'':'hidden'}><div class="two">${fld('Motivo',inp('sinCargoMotivo',x.sinCargoMotivo,'text','placeholder="Becada, canje…" list="motivos"'))}${fld('Sin cargo hasta',inp('sinCargoHasta',x.sinCargoHasta,'date'))}</div><p class="hint" style="margin:-4px 2px 12px">Dejá la fecha vacía si es sin cargo por tiempo indefinido.</p></div>
   <datalist id="motivos"><option value="Becada"><option value="Familiar"><option value="Canje"><option value="Instructora"></datalist>
   ${fld('Fecha de alta',inp('alta',x.alta,'date'))}</div>
-  <div class="fs"><h3>${ic('clock',16)}Días y horarios fijos</h3><div id="hrs">${(x.horarios||[]).map(hrow).join('')}</div>
-  <button type="button" class="sbtn" id="addh">${ic('plus',16)}Agregar horario</button></div>
+  <div class="fs"><h3>${ic('clock',16)}Días y horarios fijos</h3><div id="hrs">${(a?horEn(x,hoy()):(x.horarios||[])).map(hrow).join('')}</div>
+  <button type="button" class="sbtn" id="addh">${ic('plus',16)}Agregar horario</button>
+  ${a?`<label class="f" style="margin-top:14px"><span>Si cambiás los horarios, rigen desde</span>${desdeSel('horDesde')}</label>${horFut(x)?`<p class="hint" data-hf style="margin:2px 2px 0;align-items:flex-start">${ic('clock',14)}<span style="flex:1">Ya hay un cambio programado: desde ${fDesde(horFut(x).desde)} pasa a ${esc(horLista(horFut(x).horarios))}.</span><button type="button" class="sbtn" data-hfx style="height:28px;padding:0 10px">Quitar</button></p><input type="hidden" name="quitarFut">`:''}`:''}</div>
   <div class="fs"><h3>${ic('note',16)}Notas</h3>${ta('notas',x.notas,'Objetivos, preferencias, etc.')}
   ${a?`<label class="hint" style="margin-top:12px;font-size:15px;color:var(--ink)"><input type="checkbox" name="activo" ${x.activo!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--pri)"> Alumno activo</label>`:''}</div>
   <div class="btns"><button class="btn p w" type="submit">${ic('check')}Guardar</button></div></form>`,
@@ -782,12 +806,16 @@ function formAlumno(id){
     const hrs=o.bd.querySelector('#hrs');
     o.bd.querySelector('#addh').onclick=()=>{hrs.insertAdjacentHTML('beforeend',hrow({d:1,h:''}));hrs.lastElementChild.querySelectorAll('select')[1].focus()};
     hrs.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)b.parentElement.remove()});
+    desdeWire(o.bd,'horDesde');{const x=o.bd.querySelector('[data-hfx]');if(x)x.onclick=()=>{o.bd.querySelector('[name=quitarFut]').value='1';o.bd.querySelector('[data-hf]').innerHTML=ic('check',14)+'<span>El cambio programado se quita al guardar.</span>'}}
     const scb=o.bd.querySelector('[name=sinCargo]');scb.onchange=()=>{o.bd.querySelector('#sc').hidden=!scb.checked};
     o.bd.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
       const nom=String(f.get('nombre')||'').trim();if(!nom)return;
       const d={...(a?clean(a):{creado:Date.now()}),nombre:nom,dni:f.get('dni').trim(),nac:f.get('nac'),tel:f.get('tel').trim(),email:f.get('email').trim(),ocupacion:String(f.get('ocupacion')||'').trim(),plan:f.get('plan'),alta:f.get('alta'),notas:f.get('notas').trim(),
-        horarios:[...hrs.querySelectorAll('.hrow')].map(r=>({d:+r.querySelector('select').value,h:r.querySelectorAll('select')[1].value})).filter(h=>h.h),
         activo:a?f.get('activo')==='on':true};
+      {const nh=[...hrs.querySelectorAll('.hrow')].map(r=>({d:+r.querySelector('select').value,h:r.querySelectorAll('select')[1].value})).filter(h=>h.h);
+        if(!a)d.horarios=nh;else{let hist=HH(a);if(f.get('quitarFut'))hist=hist.filter(x=>x.desde<=hoy());
+          if(horKey(nh)!==horKey(horEn(a,hoy()))){const desde=desdeVal(f,'horDesde');if(!desde){toast('Elegí desde qué fecha rigen los horarios','alert');return}hist=conHor({horariosDesde:hist},desde,nh)}
+          d.horariosDesde=hist}}
       {const nueva=+f.get('cuota')||0;if(!a)d.cuota=nueva;else if(nueva!==cuotaEn(a,mesAct())){const desde=f.get('cuotaDesde')||mesAct();d.cuotas=conCuota(a,desde,nueva)}}
       d.sinCargo=f.get('sinCargo')==='on';d.sinCargoMotivo=d.sinCargo?String(f.get('sinCargoMotivo')||'').trim():'';d.sinCargoHasta=d.sinCargo?String(f.get('sinCargoHasta')||''):'';
       delete d.ejemplo;if(a&&a.ejemplo)d.ejemplo=true;
@@ -865,12 +893,14 @@ function formRec(pre={}){
   <div class="fs">${fld('Nota',inp('nota',x.nota,'text','placeholder="Motivo, aviso por WhatsApp…"'))}</div>
   <div class="btns"><button class="btn p w" type="submit">${ic('check')}Guardar</button>${r?`<button type="button" class="btn d w" data-del>${ic('trash',18)}Eliminar recupero</button>`:''}</div></form>`,
   mount(o){const fm=o.bd.querySelector('form'),sg=o.bd.querySelector('#sug'),c=+S.config.cupo||4;
-    const fillFalta=()=>{const a=al(fm.alumnoId.value);if(!a||!fm.falta.value)return;const wd=parse(fm.falta.value).getDay(),h=(a.horarios||[]).find(h=>+h.d===wd);if(h&&!r)setSel(fm.faltaHora,h.h)};
+    const fillFalta=()=>{const a=al(fm.alumnoId.value);if(!a||!fm.falta.value)return;const wd=parse(fm.falta.value).getDay(),h=horEn(a,fm.falta.value).find(h=>+h.d===wd);if(h&&!r)setSel(fm.faltaHora,h.h)};
     const sug=()=>{const d=fm.fecha.value;if(!d){sg.innerHTML='';return}
-      const ts=turnos(d,r&&r.id);let h='';
+      const tsAll=turnos(d,r&&r.id),ts=tsAll.filter(t=>!t.cancel);let h='';
       if(ts.length)h+=`<div class="sug">${ts.map(t=>`<button type="button" data-h="${esc(t.h)}">${esc(t.h)}<small>${t.n}/${c}</small></button>`).join('')}</div>`;
+      else if(tsAll.length)h+=`<p class="hint c">${ic('calx',14)}Las clases de ese día están canceladas (${esc(tsAll[0].cancel.motivo||'')}).</p>`;
       else h+=`<p class="hint${[0,6].includes(parse(d).getDay())?' c':''}">${ic('cal',14)}${[0,6].includes(parse(d).getDay())?'Ese día es fin de semana: el estudio abre de lunes a viernes.':'No hay turnos fijos ese día ('+DIAS[parse(d).getDay()].toLowerCase()+').'}</p>`;
-      if(fm.hora.value){const n=ocup(d,fm.hora.value,r&&r.id);h+=`<p class="hint${n>=c?' c':''}">${ic(n>=c?'alert':'users',14)}${n>=c?`Ese turno ya está completo (${n}/${c}).`:`Ese turno tiene ${n} de ${c} lugares ocupados.`}</p>`}
+      if(fm.hora.value&&cancelDe(d,fm.hora.value))h+=`<p class="hint c">${ic('calx',14)}Esa clase está cancelada (${esc(cancelDe(d,fm.hora.value).motivo||'')}).</p>`;
+      else if(fm.hora.value){const n=ocup(d,fm.hora.value,r&&r.id);h+=`<p class="hint${n>=c?' c':''}">${ic(n>=c?'alert':'users',14)}${n>=c?`Ese turno ya está completo (${n}/${c}).`:`Ese turno tiene ${n} de ${c} lugares ocupados.`}</p>`}
       sg.innerHTML=h};
     sg.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){setSel(fm.hora,b.dataset.h);sug()}});
     fm.alumnoId.onchange=fillFalta;fm.falta.onchange=fillFalta;fm.fecha.onchange=sug;fm.hora.onchange=sug;fm.hora.oninput=sug;
@@ -895,7 +925,7 @@ function verAlumno(id,tab='datos'){
     ${ok?estadoTag(a,m,1):`<button class="sbtn" data-a="cobrar" data-id="${esc(a.id)}" style="background:var(--claysoft);color:var(--clay)">${ic('wallet',16)}Cobrar ${money(cta.resto)}</button>`}</div>
     <div class="seg">${[['datos','Datos','user'],['ficha','Ficha','heart'],['pagos','Pagos','wallet'],['rec','Recuperos','rotate']].map(x=>`<button class="${t===x[0]?'on':''}" data-t="${x[0]}">${x[1]}${x[0]==='ficha'&&f.nueva?'<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:middle"></i>':''}</button>`).join('')}</div>`;
     if(t==='datos'){
-      h+=`<div class="fs">${kv('phone','Teléfono',a.tel)}${kv('mail','Email',a.email)}${kv('id','DNI',a.dni)}${kv('cal','Nacimiento',a.nac?String(a.nac).split('-').reverse().join('/')+' · '+edad(a.nac):'')}${kv('user','Ocupación',a.ocupacion||ficha(a).ocupacion)}${kv('alert','Contacto de emergencia',[ficha(a).emerg,ficha(a).emergTel].filter(Boolean).join(' · '))}${a.sinCargo?kv('gift','Cuota',scTxt(a)):''}${kv('calok','Alumno desde',a.alta?fLarga(a.alta):'')}${kv('clock','Horarios',horTxt(a))}${kv('note','Notas',a.notas)}</div>
+      h+=`<div class="fs">${kv('phone','Teléfono',a.tel)}${kv('mail','Email',a.email)}${kv('id','DNI',a.dni)}${kv('cal','Nacimiento',a.nac?String(a.nac).split('-').reverse().join('/')+' · '+edad(a.nac):'')}${kv('user','Ocupación',a.ocupacion||ficha(a).ocupacion)}${kv('alert','Contacto de emergencia',[ficha(a).emerg,ficha(a).emergTel].filter(Boolean).join(' · '))}${a.sinCargo?kv('gift','Cuota',scTxt(a)):''}${kv('calok','Alumno desde',a.alta?fLarga(a.alta):'')}${kv('clock','Horarios',horTxt(a)+(horFut(a)?` → desde ${fDesde(horFut(a).desde)}: ${horLista(horFut(a).horarios)}`:''))}${kv('note','Notas',a.notas)}</div>
       <div class="btns"><button class="btn w" data-x="edit">${ic('pen',18)}Editar datos y horarios</button><button class="btn d w" data-x="del">${ic('trash',18)}Eliminar alumno</button></div>`;
     }else if(t==='ficha'){
       if(f.nueva&&!vistas.has(a.id)){vistas.add(a.id);put('alumnos',a.id,{...clean(a),ficha:{...f,nueva:false}}).catch(()=>{}).finally(()=>setTimeout(()=>vistas.delete(a.id),3000))}
@@ -1047,6 +1077,53 @@ function actualizarPrecios(){
       try{for(const [a,v] of cambios){const cur=al(a.id)||a;await put('alumnos',a.id,{...clean(cur),cuotas:conCuota(cur,desde,v)})}o.close();toast(`Precios nuevos desde ${mesLbl(desde).toLowerCase()}`,'wallet')}catch(e){}}}});
 }
 
+function cambiarTurno(){
+  const g={};activos().forEach(a=>horEn(a,hoy()).forEach(h=>{if(!h.h)return;const k=h.d+'|'+h.h;(g[k]=g[k]||[]).push(a)}));
+  const ss=Object.entries(g).sort((x,y)=>{const[d1,h1]=x[0].split('|'),[d2,h2]=y[0].split('|');return d1-d2||sortH(h1,h2)});
+  if(!ss.length){toast('Todavía no hay turnos','alert');return}
+  sheet({title:'Cambiar un turno',body:`<form><div class="fs"><h3>${ic('clock',16)}Turno que cambia</h3>${fld('Turno',`<select name="de">${ss.map(([k,l])=>{const[d,h]=k.split('|');return `<option value="${k}">${DIAS[d]} ${h} · ${l.length} ${l.length===1?'alumno':'alumnos'}</option>`}).join('')}</select>`)}<p class="hint" data-quien style="margin-top:-4px"></p></div>
+  <div class="fs"><h3>${ic('calok',16)}Pasa a</h3><div class="two">${fld('Día',`<select name="d">${[1,2,3,4,5].map(d=>`<option value="${d}">${DIAS[d]}</option>`).join('')}</select>`)}${fld('Hora',horaSel('h',''))}</div>
+  <label class="f"><span>Rige desde</span>${desdeSel('desde')}</label><p class="hint">${ic('check',14)}Hasta esa fecha el turno sigue como está.</p></div>
+  <div class="btns"><button class="btn p w" type="submit">${ic('check')}Cambiar turno</button></div></form>`,
+  mount(o){const fm=o.bd.querySelector('form'),q=o.bd.querySelector('[data-quien]');
+    const upd=()=>{const[d,h]=fm.de.value.split('|');q.textContent=g[fm.de.value].map(a=>a.nombre).sort().join(', ');fm.d.value=d;setSel(fm.h,h)};fm.de.onchange=upd;upd();desdeWire(o.bd,'desde');
+    fm.onsubmit=async e=>{e.preventDefault();const f=new FormData(fm),[d0,h0]=f.get('de').split('|'),d1=+f.get('d'),h1=f.get('h'),desde=desdeVal(f,'desde');
+      if(!h1){toast('Elegí la hora nueva','alert');return}if(!desde){toast('Elegí desde qué fecha','alert');return}if(+d0===d1&&h0===h1){toast('Elegí otro día u hora','alert');return}
+      const af=activos().filter(a=>horEn(a,desde).some(h=>+h.d===+d0&&h.h===h0));if(!af.length){toast('Ese turno no tiene alumnos en esa fecha','alert');return}
+      if(!await ask(`${af.length} ${af.length===1?'alumno pasa':'alumnos pasan'} de ${DIAS[d0].toLowerCase()} ${h0} a ${DIAS[d1].toLowerCase()} ${h1} desde ${fDesde(desde)}. Hasta entonces no cambia nada.`,'Cambiar turno',false))return;
+      const ops=af.map(a=>{const cur=al(a.id)||a,nl=[];horEn(cur,desde).forEach(h=>{const x=(+h.d===+d0&&h.h===h0)?{d:d1,h:h1}:{d:+h.d,h:h.h};if(!nl.some(y=>y.d===x.d&&y.h===x.h))nl.push(x)});return ['set','alumnos',a.id,{...clean(cur),horariosDesde:conHor(cur,desde,nl)}]});
+      try{await pronto(fb.batch(ops));o.close();toast(`Turno cambiado desde ${fDesde(desde)}`,'clock')}catch(e){}}}});
+}
+
+function cancelarClases(date){
+  const ts=turnos(date).filter(t=>!t.cancel);if(!ts.length){toast('No hay clases para cancelar ese día','alert');return}
+  const MOT=['Feriado','Corte de luz','Paro','Otro motivo'];
+  sheet({title:'Cancelar clases',body:`<form><div class="fs"><h3>${ic('calx',16)}${esc(fLarga(date))}</h3>
+  ${ts.map(t=>`<label class="hint ckl"><input type="checkbox" name="h" value="${esc(t.h)}" checked><b>${esc(t.h)}</b><span>${t.regs.length+t.recs.length} ${t.regs.length+t.recs.length===1?'alumno':'alumnos'}</span></label>`).join('')}
+  <p class="hint" style="margin-top:8px">Destildá los turnos que sí se dan.</p></div>
+  <div class="fs"><h3>${ic('note',16)}Motivo</h3><div class="sug" data-mot style="margin:0 0 10px">${MOT.map((m,i)=>`<button type="button" data-m="${m}"${i?'':' class="on"'}>${m}</button>`).join('')}</div><div class="f"><input name="motivo" value="Feriado" maxlength="60"></div></div>
+  <div class="fs"><label class="hint ckl" style="border:0;padding:0"><input type="checkbox" name="rec"><b style="font-weight:600">Dar recupero a los alumnos</b></label><p class="hint">Si lo tildás, a cada alumno le queda un recupero pendiente para elegir otro día.</p><p class="hint c" data-ag hidden></p></div>
+  <div class="btns"><button class="btn p w" type="submit">${ic('calx')}Cancelar las clases</button></div></form>`,
+  mount(o){const fm=o.bd.querySelector('form'),ag=o.bd.querySelector('[data-ag]');
+    const sel=()=>ts.filter(t=>[...fm.querySelectorAll('[name=h]:checked')].some(x=>x.value===t.h));
+    const upd=()=>{const n=sel().reduce((s,t)=>s+t.recs.length,0);ag.hidden=!n;ag.innerHTML=n?`${ic('alert',14)}<span>${n===1?'Hay 1 recupero agendado':'Hay '+n+' recuperos agendados'} en estas clases: ${n===1?'queda':'quedan'} sin fecha para reagendar.</span>`:''};
+    fm.addEventListener('change',upd);upd();
+    o.bd.querySelector('[data-mot]').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;o.bd.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));fm.motivo.value=b.dataset.m==='Otro motivo'?'':b.dataset.m;if(!fm.motivo.value)fm.motivo.focus()};
+    fm.onsubmit=async e=>{e.preventDefault();const f=new FormData(fm),hs=sel();if(!hs.length){toast('Elegí al menos un turno','alert');return}
+      const motivo=String(f.get('motivo')||'').trim()||'Clase cancelada',rec=f.get('rec')==='on',todo=hs.length===ts.length;
+      const nuevos=todo?[{id:uid(),f:date,h:'',motivo,rec}]:hs.map(t=>({id:uid(),f:date,h:t.h,motivo,rec}));
+      const ops=[['set','config','general',{...S.config,cancelados:[...cancelados().filter(c=>c.f>=mesMove(mesAct(),-12)),...nuevos]}]];
+      hs.forEach(t=>{const cid=todo?nuevos[0].id:nuevos.find(n=>n.h===t.h).id;
+        if(rec)t.regs.filter(x=>!x.falta).forEach(x=>ops.push(['set','recuperos',uid()+Math.random().toString(36).slice(2,5),{creado:Date.now(),hecho:false,alumnoId:x.a.id,nombre:x.a.nombre,falta:date,faltaHora:t.h,fecha:'',hora:'',nota:motivo,canc:cid}]));
+        t.recs.forEach(x=>ops.push(['set','recuperos',x.r.id,{...clean(x.r),fecha:'',hora:'',hecho:false,nota:[x.r.nota,`Clase del ${fCorta(date)} cancelada (${motivo})`].filter(Boolean).join(' · ')}]))});
+      try{await pronto(fb.batch(ops));o.close();toast(todo?`Clases del ${fCorta(date)} canceladas`:`${hs.length} ${hs.length===1?'clase cancelada':'clases canceladas'}`,'calx')}catch(e){}}}});
+}
+async function reactivar(cid){
+  const c=cancelados().find(x=>x.id===cid);if(!c)return;const borr=S.recuperos.filter(r=>r.canc===cid&&!r.fecha&&!r.hecho);
+  if(!await ask(`${c.h?'La clase del '+fCorta(c.f)+' '+c.h+' vuelve':'Las clases del '+fCorta(c.f)+' vuelven'} a estar activas.${borr.length?` Se borran los ${borr.length} recuperos que se habían dado por la cancelación.`:''}`,'Reactivar',false))return;
+  try{await pronto(fb.batch([['set','config','general',{...S.config,cancelados:cancelados().filter(x=>x.id!==cid)}],...borr.map(r=>['del','recuperos',r.id])]));toast('Clases reactivadas','rotate')}catch(e){}
+}
+
 function slotP(id,hora){
   const a=al(id);if(!a)return;const r=S.recuperos.find(x=>x.alumnoId===id&&x.falta===st.day);
   sheet({title:hora+' · '+fCorta(st.day),body:`<div class="prof">${av(a)}<div><h3></h3><p>${esc(horTxt(a))}</p></div></div>
@@ -1102,6 +1179,7 @@ function settings(){
   const ej=isEj(),u=settings.user;
   sheet({title:'Ajustes',body:`<form><div class="fs"><h3>${ic('sliders',16)}Turnos y modo alumno</h3>${fld('Cupo de alumnos por turno',inp('cupo',S.config.cupo||4,'number','inputmode="numeric" min="1" max="40"'))}${fld('PIN para salir del modo alumno',inp('pin',S.config.pin||'','password','inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Opcional, ej: 4 números"'))}<p class="hint" style="margin:-4px 2px 12px">Así el alumno no puede salir de su ficha y ver la app.</p><button class="btn p w" type="submit">${ic('check')}Guardar</button></div></form>
   <div class="fs"><h3>${ic('wallet',16)}Precios</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Cargá los precios nuevos cuando quieras y elegí desde qué mes rigen. El mes actual y los anteriores no cambian.</p><button class="btn w" data-precios>${ic('wallet',18)}Actualizar precios</button></div>
+  <div class="fs"><h3>${ic('clock',16)}Horarios</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Pasá un turno entero a otro día u hora (por ejemplo, lunes 18:00 → 18:30) desde la fecha que elijas. Hasta entonces sigue igual.</p><button class="btn w" data-turno>${ic('clock',18)}Cambiar un turno</button></div>
   <div class="fs"><h3>${ic('shield',16)}Copia de seguridad</h3><p style="margin:0 0 10px;font-size:14px;color:var(--mute)">Guarda alumnos, fichas, pagos y recuperos en un archivo con la fecha. Al tocar el botón elegís dónde: <b>Google Drive</b>, <b>Archivos</b>, <b>WhatsApp</b> o mail. Conviene hacerla una vez por mes.</p><p class="hint" style="margin:0 2px 12px">${ic('clock',14)}${S.config.ultimaCopia?'Última copia: '+fCorta(ymd(new Date(S.config.ultimaCopia))):'Todavía no guardaste ninguna copia.'}</p><div class="btns"><button class="btn p w" data-bk>${ic('upload',18)}Guardar copia</button><label class="btn w">${ic('rotate',18)}Restaurar una copia<input type="file" accept="application/json,.json,text/plain,.txt" hidden data-rs></label></div></div>
   ${ej?`<div class="fs"><h3>${ic('sparkle',16)}Datos de ejemplo</h3><button class="btn d w" data-ej>${ic('trash',18)}Borrar datos de ejemplo</button></div>`:''}
   <div class="fs"><h3>${ic('user',16)}Cuenta</h3><p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Entraste como <b data-me></b>. Solo las cuentas de Google autorizadas en las reglas de Firebase pueden ver estos datos.</p><button class="btn w" data-out>${ic('x',18)}Cerrar sesión</button></div>`,
@@ -1109,6 +1187,7 @@ function settings(){
     o.bd.querySelector('form').onsubmit=async e=>{e.preventDefault();const c=Math.max(1,+e.target.cupo.value||4);
       try{await put('config','general',{...S.config,cupo:c,pin:String(e.target.pin.value||'').trim()});o.close();toast('Ajustes guardados')}catch(err){}};
     o.bd.querySelector('[data-precios]').onclick=()=>{o.close();actualizarPrecios()};
+    o.bd.querySelector('[data-turno]').onclick=()=>{o.close();cambiarTurno()};
     o.bd.querySelector('[data-bk]').onclick=async()=>{if(await guardarCopia())o.close()};
     o.bd.querySelector('[data-rs]').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;let d;try{d=JSON.parse(await fl.text())}catch(x){toast('El archivo no es una copia válida','alert');return}
       if(!d||d.app!=='sincronia-pilates'){toast('El archivo no es una copia de esta app','alert');return}
@@ -1127,6 +1206,8 @@ const A={
   day:d=>{st.day=d.d;render()},
   wk:d=>{st.week+=+d.n;const b=parse(startDay());b.setDate(b.getDate()-(b.getDay()-1)+st.week*7);st.day=st.week===0?startDay():ymd(b);render()},
   deben:()=>{st.filt='deben';go('alumnos')},
+  cancelar:()=>cancelarClases(st.day),
+  reactivar:d=>reactivar(d.c),
   filt:d=>{st.filt=d.f;render()},
   mes:d=>{st.mes=mesMove(st.mes,+d.n);render()},
   rt:d=>{st.rt=d.r;render()},
@@ -1163,7 +1244,7 @@ addEventListener('popstate',()=>{
 });
 
 /* ---------- versión nueva de la app ---------- */
-const VERSION='202612280044';let verAvisada=false;
+const VERSION='202612302027';let verAvisada=false;
 async function chequearVersion(){if(verAvisada||document.visibilityState!=='visible')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j&&j.v&&j.v!==VERSION){verAvisada=true;let c=$('.avisos');if(!c){c=document.createElement('div');c.className='avisos';document.body.appendChild(c)}
     const d=document.createElement('div');d.className='aviso';d.innerHTML=`${ic('sparkle',22)}<div><b>Nueva versión</b></div><button class="av2">${ic('rotate',16)}Actualizar app</button>`;
